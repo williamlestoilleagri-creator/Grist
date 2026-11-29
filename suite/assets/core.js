@@ -153,6 +153,11 @@
     { id: 'crise', titre: 'Gestion de crise', desc: 'Main courante, astreintes, fiches réflexes', icon: 'fr-icon-alarm-warning-line' },
     { id: 'controles', titre: 'Contrôles terrain', desc: 'Grilles, visites, rapports, suites', icon: 'fr-icon-survey-line' },
     { id: 'actes', titre: 'Actes & publipostage', desc: 'Arrêtés, courriers, convocations', icon: 'fr-icon-draft-line' },
+    { id: 'video', titre: 'Studio vidéo', desc: 'Montage, titres DSFR, sous-titres, export', icon: 'fr-icon-film-line', nouveau: true },
+    { id: 'graphisme', titre: 'Studio graphique', desc: 'Affiches, posts, kakémonos aux couleurs de l’État', icon: 'fr-icon-palette-line', nouveau: true },
+    { id: 'territoire3d', titre: 'Territoire 3D', desc: 'Relief, bâti 3D, mesures, jeu « Où suis-je ? »', icon: 'fr-icon-earth-line', nouveau: true },
+    { id: 'assistant', titre: 'Assistant vocal', desc: 'Commandes à la voix dans toute la suite', icon: 'fr-icon-mic-line', nouveau: true },
+    { id: 'chronoscope', titre: 'Chronoscope', desc: 'Voyage dans le temps du territoire : 1950 ↔ aujourd’hui', icon: 'fr-icon-time-line', nouveau: true },
   ];
 
   /**
