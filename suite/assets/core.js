@@ -186,6 +186,7 @@
       const setH = () => { const hd = document.querySelector('.fr-header'); if (hd) document.documentElement.style.setProperty('--s-head', hd.offsetHeight + 'px'); };
       setH(); window.addEventListener('resize', setH); setTimeout(setH, 300);
     }
+    if (S.load('assistant:actif', false)) setTimeout(() => S.assistant(false), 600);
     if (cfg.render) {
       const go = () => {
         const hash = location.hash.replace(/^#\/?/, '');
@@ -201,11 +202,18 @@
       setTimeout(go, 0);
     }
   };
+  /** Assistant vocal : chargé à la demande sur toutes les pages */
+  S.assistant = (toggle) => {
+    const run = () => { if (toggle) window.ASSISTANT.toggle(); else window.ASSISTANT.start(); };
+    if (window.ASSISTANT) return run();
+    const sc = document.createElement('script'); sc.src = (S.root || '../') + 'assets/assistant.js'; sc.onload = run; document.body.append(sc);
+  };
   S.go = (path) => { if (location.hash === '#/' + path) S.refresh && S.refresh(); else location.hash = '#/' + path; };
 
   S.header = function (cfg, s, root) {
     const tools = h('ul', { class: 'fr-btns-group' },
       (cfg.tools || []).map((t) => h('li', {}, h('button', { type: 'button', class: 'fr-btn ' + (t.icon || ''), onclick: t.onClick }, t.label))),
+      h('li', {}, h('button', { type: 'button', id: 's-assistant-btn', class: 'fr-btn fr-icon-mic-line', title: 'Activer / désactiver l’assistant vocal', 'aria-pressed': String(!!S.load('assistant:actif', false)), onclick: () => S.assistant(true) }, 'Assistant')),
       cfg.db ? h('li', {}, h('button', { type: 'button', class: 'fr-btn fr-icon-save-line', onclick: () => S.dataModal(cfg.db, cfg.grist) }, 'Données')) : null,
       h('li', {}, h('button', { type: 'button', class: 'fr-btn fr-icon-settings-5-line', onclick: () => S.settingsModal() }, 'Paramètres')),
       root ? h('li', {}, h('a', { class: 'fr-btn fr-icon-layout-grid-line', href: root + 'index.html' }, 'Applications')) : null,

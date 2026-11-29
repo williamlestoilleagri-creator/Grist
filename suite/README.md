@@ -1,6 +1,6 @@
 # Suite numérique de services (DSFR) — sans serveur
 
-Neuf applications web au **Système de Design de l’État** (DSFR 1.15, police Marianne, bloc-marque « Préfète de la région Bretagne » / DRAAF Bretagne), en HTML/JS pur : **aucun serveur, aucune installation, aucune compilation**. Il suffit de publier le dossier `suite/` (GitHub Pages, intranet statique, ou même ouverture locale via un petit serveur).
+Quatorze applications web au **Système de Design de l’État** (DSFR 1.15, police Marianne, bloc-marque « Préfète de la région Bretagne » / DRAAF Bretagne), en HTML/JS pur : **aucun serveur, aucune installation, aucune compilation**. Il suffit de publier le dossier `suite/` (GitHub Pages, intranet statique, ou même ouverture locale via un petit serveur).
 
 Portail : `https://williamlestoilleagri-creator.github.io/Grist/suite/` (une fois la branche fusionnée dans `main`).
 
@@ -15,6 +15,16 @@ Portail : `https://williamlestoilleagri-creator.github.io/Grist/suite/` (une foi
 | **Gestion de crise** | `crise/` | Événements par niveau, main courante horodatée, actions, fiches réflexes (check-lists), cellule de crise, point de situation, planning d’astreintes, annuaire de crise. |
 | **Contrôles terrain** | `controles/` | Établissements (complétés via SIRET), grilles de contrôle, saisie sur tablette (photos, géolocalisation, signature), rapport imprimable, niveaux de résultat, suites et contre-visites, carte. |
 | **Actes & publipostage** | `actes/` | Modèles (arrêté, courrier, convocation, mise en demeure, attestation, note) avec éditeur et variables `{{…}}`, aperçu A4, publipostage CSV / Grist / copier-coller, registre numéroté, export PDF et Word. |
+
+## Applications créatives (lot 2)
+
+| Application | Dossier | En bref |
+|---|---|---|
+| **Studio vidéo** | `video/` | Montage dans le navigateur : rushs vidéo, photos (zoom lent), cartons titres animés aux couleurs de l’État, synthés « Nom / Fonction », légendes, musique avec fondus, bloc-marque en incrustation, sous-titres (saisie, import/export .srt, **dictée vocale pendant la lecture**), enregistrement webcam / écran / voix off, « Vidéo express » (montage automatique à partir de messages et de photos), export MP4 ou WebM. Formats 16:9, 9:16, 1:1, 4:5. |
+| **Studio graphique** | `graphisme/` | Éditeur de visuels type Canva : 10 modèles (affiche, post, story, bannière LinkedIn, kakémono, invitation, carte de visite, diapositive, signature de courriel), textes Marianne/Spectral, formes, **pictogrammes officiels DSFR**, photos, bloc-marque, filet tricolore, QR codes ; magnétisme, calques, annuler/rétablir, **déclinaison automatique dans un autre format** ; export PNG, JPG, PDF, copie presse-papiers. |
+| **Territoire 3D** | `territoire3d/` | MapLibre en 3D : relief exagérable, photos aériennes IGN, **bâti 3D de la BD TOPO** (hauteurs, usages), altitude d’un point, **profil altimétrique** (D+, D−, pente), **implantation de projets en volume** (hangar, serre…) avec emprise et volume, survol rotatif, lieux remarquables ; **jeu « Où suis-je ? »** : 5 manches, vue aérienne 3D d’une commune bretonne à retrouver sur la carte, score selon la distance, indices, niveaux, meilleurs scores. |
+| **Assistant vocal** | `assistant/` + `assets/assistant.js` | Bouton **Assistant** dans l’en-tête de toutes les applications pour l’activer/désactiver. Mot d’éveil (« Marianne… ») ou bouton / Alt+M. Ouvre les applications, donne l’heure, minuteurs et rappels, notes, **dictée dans n’importe quel champ**, lit la veille, dit qui est d’astreinte, crée une demande, inscrit en main courante, cherche une adresse sur la carte ou en 3D, lit la page ; questions libres vers Albert (ou toute IA compatible) si configurée. Fonctionne avec Chrome/Edge (saisie écrite partout). |
+| **Chronoscope** | `chronoscope/` | Machine à remonter le temps : comparaison des **photos aériennes IGN 1950-1965, 1980-1995, 2000… et actuelles**, carte d’état-major, en **rideau**, **loupe**, **fondu** ou **côte à côte**, animation ; catalogue des millésimes de la Géoplateforme ; **inventaire diachronique** (linéaire de haies, surfaces bâties, boisements, zones humides tracés à chaque époque → tableau d’évolution en %) ; **récits narrés** : la carte vole de lieu en lieu, le rideau s’anime et le texte est lu à voix haute (récit d’exemple sur 70 ans de paysages bretons). |
 
 ## Principes communs (`assets/core.js`)
 
