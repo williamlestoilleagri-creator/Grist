@@ -10,7 +10,7 @@
 
   /* ---------- Utilitaires ---------- */
   V.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  V.norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  V.norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019\u2018\u00b4`]/g, "'").replace(/\u0153/g, 'oe');
   V.list = (v) => (Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v) : v == null || v === '' ? [] : [v]);
   V.L = (arr) => ['L', ...arr];
   V.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -105,8 +105,8 @@
   V.SCHEMA = {
     Data_medias: [['Libelle', 'Text'], ['URL', 'Text'], ['Image_logo', 'Attachments'], ['Flux_RSS', 'Text', 'Une ou plusieurs adresses de flux RSS/Atom, une par ligne'], ['Mots_cles', 'Text', 'Mots-clés propres à ce média (séparés par des virgules), en plus des tags'], ['Premium', 'Bool', 'Articles réservés aux abonnés : un PDF sera à capturer'], ['Abonne_referent', 'Text', 'Agent titulaire de l’abonnement, chargé de la capture des PDF'], ['Pause_collecte', 'Bool', 'Cocher pour suspendre la collecte de ce média']],
     Data_tags: [['Libelle', 'Text']],
-    Data_journaliste: [['Prenom', 'Text'], ['Nom', 'Text'], ['Media', 'Ref:Data_medias']],
-    Data_articles: [['Date_publication', 'DateTime:Europe/Paris'], ['Media', 'Ref:Data_medias'], ['Titre', 'Text'], ['Chapeau', 'Text'], ['Journaliste', 'RefList:Data_journaliste'], ['Article_complet', 'Attachments'], ['Lien', 'Text'], ['Tags', 'RefList:Data_tags'],
+    Data_journaliste: [['Prenom', 'Text'], ['Nom', 'Text'], ['Media', 'Ref:Data_medias'], ['Tel', 'Text'], ['Email', 'Text']],
+    Data_articles: [['Date_publication', 'DateTime:Europe/Paris'], ['Media', 'Ref:Data_medias'], ['Titre', 'Text'], ['Chapeau', 'Text'], ['Journaliste', 'RefList:Data_journaliste'], ['Article_complet', 'Attachments'], ['Lien', 'Text'], ['Tags', 'RefList:Data_tags'], ['Commentaire', 'Text'],
       ['Statut_PDF', 'Choice', 'À capturer / Disponible / Sans objet', ['À capturer', 'Disponible', 'Sans objet']], ['Source', 'Choice', 'Origine de la ligne', ['RSS', 'Manuel', 'Import licence']], ['Mots_cles_detectes', 'Text'], ['Capture_par', 'Text'], ['Capture_le', 'DateTime:Europe/Paris'], ['Guid', 'Text', 'Identifiant de l’article dans le flux (dédoublonnage)']],
   };
   const colInfo = ([id, type, desc, choices]) => Object.assign({ type, isFormula: false, label: id.replace(/_/g, ' ') }, desc ? { description: desc } : {}, choices ? { widgetOptions: JSON.stringify({ choices }) } : {});
@@ -139,14 +139,52 @@
     return { articles, medias, tags, journalistes, media: Object.fromEntries(medias.map((m) => [m.id, m])), tag: Object.fromEntries(tags.map((t) => [t.id, t])), journaliste: Object.fromEntries(journalistes.map((j) => [j.id, j])) };
   };
 
+  /* ---------- Filtres d'actualité (identiques au robot GitHub) ---------- */
+  V.DOMAINES_EXCLUS = /(^|\.)(gouv\.fr|bretagne\.bzh|europa\.eu|inrae\.fr|anses\.fr|agencebio\.org|franceagrimer\.fr|chambres-agriculture[\w-]*\.fr|chambre-agriculture[\w-]*\.fr|institut-agro[\w-]*\.fr|onisep\.fr|service-public\.fr|vie-publique\.fr|parcoursup\.fr|pole-emploi\.fr|francetravail\.fr|indeed\.\w+|welcometothejungle\.com)$/i;
+  V.PAGES_PERMANENTES = /^(btsa?|bac pro|bts|capa?|cs|certificat de sp[ée]cialisation|licence( pro)?|master|bp|brevet professionnel|bprea)\b|fiche m[ée]tier|offre d['’]emploi|\b(h\/f|f\/h|cdi|cdd)\b|\brecrute\b|\bstage\b|\balternance\b|conditions d['’]admission|mentions l[ée]gales|plan du site|charte graphique|nous contacter|qui sommes-nous/i;
+  V.TYPES_EXCLUS = ['institutionnel', 'institutionnel européen', 'enseignement & recherche'];
+  V.THEMES_SECONDAIRES = ['territoire breton'];
+  V.hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  V.siteDuFlux = (f) => (String(f || '').match(/site(?::|%3A)([\w./-]+)/i) || [])[1] || '';
+  V.mediaExclu = (m) => V.TYPES_EXCLUS.includes(String(m.Type_media || '').trim().toLowerCase()) || V.DOMAINES_EXCLUS.test(V.hote(m.URL)) || V.DOMAINES_EXCLUS.test(V.siteDuFlux(m.Flux_RSS).split('/')[0]);
+  V.fraicheur = (url, jours = 7) => { try { const u = new URL(url); if (u.hostname === 'news.google.com' && u.searchParams.has('q') && !/when:\d/.test(u.searchParams.get('q'))) { u.searchParams.set('q', u.searchParams.get('q') + ` when:${jours}d`); return u.toString(); } } catch (e) { /* adresse non standard */ } return url; };
+
   /* ---------- Flux RSS ---------- */
-  V.fetchTexte = async (url) => {
-    const proxy = V.opt('proxy', 'https://corsproxy.io/?url={url}');
-    try { const r = await fetch(url); if (r.ok) return await r.text(); throw new Error('HTTP ' + r.status); }
-    catch (e) {
-      if (!proxy) throw new Error('Le site refuse la lecture directe (CORS) et aucun proxy n’est configuré');
-      const r = await fetch(proxy.replace('{url}', encodeURIComponent(url))); if (!r.ok) throw new Error('Proxy : HTTP ' + r.status); return r.text();
+  /* Lecture d'une adresse : en direct, puis via plusieurs relais publics (le premier qui répond est mémorisé) */
+  const X = (s) => String(s == null ? '' : s).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+  V.RELAIS = [
+    { nom: 'direct', url: (u) => u },
+    { nom: 'allorigins', url: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
+    { nom: 'codetabs', url: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
+    { nom: 'rss2json', url: (u) => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u), json: true },
+    { nom: 'corsproxy', url: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
+  ];
+  const morts = new Set();
+  V.resetRelais = () => morts.clear();
+  V.fetchTexte = async (url, { diag } = {}) => {
+    const perso = V.opt('proxy', '');
+    const liste = (perso && !/corsproxy\.io/.test(perso) ? [{ nom: 'relais personnalisé', url: (u) => perso.replace('{url}', encodeURIComponent(u)) }] : []).concat(V.RELAIS);
+    const pref = V.local.get('relais', '');
+    liste.sort((x, y) => (y.nom === pref) - (x.nom === pref));
+    const echecs = [];
+    for (const r of liste) {
+      if (morts.has(r.nom)) continue;
+      try {
+        const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), r.nom === 'direct' ? 6000 : 9000);
+        const rep = await fetch(r.url(url), { signal: ctrl.signal }); clearTimeout(to);
+        if (!rep.ok) throw new Error('HTTP ' + rep.status);
+        let txt = await rep.text();
+        if (r.json) {
+          const j = JSON.parse(txt); if (j.status !== 'ok') throw new Error(j.message || 'réponse invalide');
+          txt = '<rss><channel>' + (j.items || []).map((i) => `<item><title>${X(i.title)}</title><link>${X(i.link)}</link><guid>${X(i.guid || i.link)}</guid><pubDate>${X(i.pubDate)}</pubDate><author>${X(i.author)}</author><description>${X(i.description)}</description></item>`).join('') + '</channel></rss>';
+        }
+        if (!/<(rss|feed|rdf|html|channel)[\s>]/i.test(txt.slice(0, 3000))) throw new Error('contenu inattendu');
+        if (r.nom !== 'direct') V.local.set('relais', r.nom);
+        if (diag) diag.push(`✔ ${r.nom}`);
+        return txt;
+      } catch (e) { const reseau = e.name === 'AbortError' || e.message === 'Failed to fetch' || /HTTP (401|403|429|5\d\d)/.test(e.message); if (reseau && r.nom !== 'direct') morts.add(r.nom); echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
     }
+    throw new Error('lecture impossible — ' + echecs.join(' · '));
   };
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
   V.strip = strip;
@@ -158,7 +196,8 @@
       const l = [...el.getElementsByTagName('link')].find((x) => !x.getAttribute('rel') || x.getAttribute('rel') === 'alternate');
       const lien = (l && (l.getAttribute('href') || l.textContent.trim())) || g(el, 'guid');
       const auteur = g(el, 'dc:creator', 'creator', 'author') .replace(/\(.*?\)|<.*?>|[\w.+-]+@[\w.-]+/g, '').trim();
-      return { titre: strip(g(el, 'title')), lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
+      const srcEl = el.getElementsByTagName('source')[0]; const source = srcEl ? srcEl.textContent.trim() : ''; let titre = strip(g(el, 'title')); if (source && titre.endsWith(' - ' + source)) titre = titre.slice(0, -(source.length + 3));
+      return { sourceUrl: srcEl ? srcEl.getAttribute('url') || '' : '', titre, lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
     }).filter((x) => x.titre);
   };
   /** Métadonnées d'une page web (titre, chapeau, date, auteur) */

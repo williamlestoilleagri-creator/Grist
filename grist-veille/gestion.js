@@ -41,34 +41,50 @@
   const table = (head, rows) => h('div', { class: 'fr-table' }, h('table', {}, h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))), h('tbody', {}, rows.length ? rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, c ?? ''))) ) : h('tr', {}, h('td', { colspan: head.length }, 'Aucune ligne.')))));
 
   /* ================= Collecte RSS ================= */
-  let enCours = false;
+  let enCours = false, stop = false;
   async function collecter({ silencieux } = {}) {
     if (enCours) return; enCours = true;
     const sortie = document.getElementById('vg-sortie');
     const ecrire = (m) => { if (sortie) sortie.textContent = m + '\n' + sortie.textContent; };
+    if (sortie) sortie.textContent = '';
     try {
       await recharger();
       const modeTags = V.opt('correspondance', 'tags');
       const creerJ = V.opt('journalistes', true);
       const liens = new Set(D.articles.map((a) => a.Lien).filter(Boolean));
       const guids = new Set(D.articles.map((a) => a.Guid).filter(Boolean));
-      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
+      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, sec: V.THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
       const jIdx = new Map(D.journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
       let total = 0;
-      for (const m of D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte)) {
+      const exclus = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte && V.mediaExclu(x));
+      const aCollecter = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte && !V.mediaExclu(x));
+      const limite = Date.now() - 7 * 86400000;
+      if (!aCollecter.length) ecrire(`⚠ Aucun média à collecter : ${D.medias.length} média(s) dans Data_medias, aucun avec un Flux_RSS renseigné et Pause_collecte décochée.`);
+      if (!tags.length) ecrire('⚠ Aucun tag dans Data_tags : en mode « articles avec un tag », rien ne sera retenu.');
+      ecrire(`Collecte de ${aCollecter.length} média(s)…${exclus.length ? ` (${exclus.length} source(s) non journalistique(s) ignorée(s) : ${exclus.map((x) => x.Libelle).join(', ')})` : ''}`);
+      let faits = 0; stop = false; V.resetRelais();
+      const avance = document.getElementById('vg-avance');
+      const maj = () => { if (avance) avance.textContent = `⏳ ${faits}/${aCollecter.length} média(s) traité(s) · ${total} article(s) ajouté(s)` + (stop ? ' · arrêt demandé…' : ''); };
+      maj();
+      const traiter = async (m) => {
+        if (stop) return;
         const flux = String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u));
         const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-        let nouveaux = 0, ignores = 0;
+        let nouveaux = 0, ignores = 0, lus = 0, deja = 0, horsPresse = 0, vieux = 0;
         for (const url of flux) {
           let items;
-          try { items = V.parseFlux(await V.fetchTexte(url)); } catch (e) { ecrire(`✖ ${m.Libelle} : ${e.message}`); log(`Collecte ${m.Libelle} : erreur ${e.message}`); continue; }
+          try { items = V.parseFlux(await V.fetchTexte(V.fraicheur(url))); } catch (e) { ecrire(`✖ ${m.Libelle} : ${e.message}`); log(`Collecte ${m.Libelle} : erreur ${e.message}`); continue; }
+          lus += items.length;
           const recs = [];
           for (const it of items) {
-            if ((it.lien && liens.has(it.lien)) || guids.has(it.guid)) continue;
+            if ((it.sourceUrl && V.DOMAINES_EXCLUS.test(V.hote(it.sourceUrl))) || V.DOMAINES_EXCLUS.test(V.hote(it.lien)) || V.PAGES_PERMANENTES.test(it.titre)) { horsPresse++; continue; }
+            const dPub = new Date(it.date); if (!isNaN(dPub) && dPub < limite) { vieux++; continue; }
+            if ((it.lien && liens.has(it.lien)) || guids.has(it.guid)) { deja++; continue; }
             const txt = ' ' + norm(it.titre + ' ' + it.chapeau) + ' ';
             const tagIds = tags.filter((t) => t.re.test(txt)).map((t) => t.id);
             const mc = motsMedia.filter((k) => txt.includes(norm(k)));
-            if (modeTags === 'tags' && !tagIds.length && !mc.length) { ignores++; continue; }
+            const principaux = tags.filter((t) => !t.sec && tagIds.includes(t.id));
+            if (modeTags === 'tags' && !principaux.length && !mc.length) { ignores++; continue; }
             // journalistes
             const jIds = [];
             if (creerJ && it.auteur) {
@@ -89,9 +105,12 @@
           }
           nouveaux += recs.length;
         }
-        total += nouveaux;
-        ecrire(`✔ ${m.Libelle} : ${nouveaux} nouvel(s) article(s)${ignores ? `, ${ignores} hors sujet ignoré(s)` : ''}`);
-      }
+        total += nouveaux; faits++; maj();
+        ecrire(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) dans le flux → ${nouveaux} ajouté(s), ${ignores} hors sujet, ${horsPresse} hors actualité, ${vieux} trop ancien(s), ${deja} déjà présent(s)`);
+      };
+      const file = aCollecter.slice();
+      await Promise.all(Array.from({ length: Math.min(6, file.length) }, async () => { while (file.length && !stop) { const m = file.shift(); try { await traiter(m); } catch (e) { faits++; maj(); ecrire(`✖ ${m.Libelle} : ${e.message}`); } } }));
+      if (avance) avance.textContent = `${stop ? '⏹ Collecte arrêtée' : '✔ Collecte terminée'} : ${faits}/${aCollecter.length} média(s), ${total} article(s) ajouté(s).`;
       V.setOpt('derniereCollecte', V.now());
       log(`Collecte terminée : ${total} article(s) ajouté(s)`);
       if (!silencieux || total) V.toast(`Collecte terminée : ${total} nouvel(s) article(s)`, total ? 'success' : 'info');
@@ -103,9 +122,28 @@
     V.add(z, 
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Collecte automatique des flux RSS'),
         h('p', {}, 'Le widget lit le flux RSS de chaque média (colonne « Flux RSS » de Data_medias), garde les articles qui contiennent un de vos ', h('strong', {}, 'tags'), ' (Data_tags) ou un mot-clé propre au média, et crée les lignes dans Data_articles. Pour un média « Premium », l’article est marqué « À capturer » : l’abonné référent n’a plus qu’à déposer le PDF.'),
+        h('div', { class: 'fr-alert fr-alert--info fr-alert--sm fr-mb-2w' }, h('p', {}, h('strong', {}, 'Collecte automatique côté serveur : '), 'un robot GitHub lit les flux toutes les heures et écrit les articles directement dans ce document, même quand personne n’est connecté. ', h('a', { href: 'https://github.com/williamlestoilleagri-creator/Grist/actions/workflows/veille-collecte.yml', target: '_blank', rel: 'noopener' }, 'Suivre ou lancer le robot'), '. Le bouton ci-dessous lance la collecte depuis votre navigateur : sur le réseau de l’État, les relais publics sont souvent bloqués.')),
         h('p', { class: 'vg-small' }, `Dernière collecte : ${der ? V.fmtDT(der) : 'jamais'} · Collecte automatique : ${V.opt('intervalle', 0) ? 'toutes les ' + V.opt('intervalle', 0) + ' min tant que ce widget est ouvert' : 'désactivée (voir Réglages)'} · Filtrage : ${V.opt('correspondance', 'tags') === 'tags' ? 'uniquement les articles avec un tag' : 'tous les articles'}`),
-        h('button', { class: 'fr-btn fr-icon-refresh-line fr-btn--icon-left', type: 'button', onclick: async (e) => { e.target.disabled = true; await collecter(); e.target.disabled = false; } }, 'Lancer la collecte maintenant'),
-        h('pre', { class: 'vg-log fr-mt-2w', id: 'vg-sortie' }, '')),
+        h('button', { class: 'fr-btn fr-icon-refresh-line fr-btn--icon-left', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const st = document.getElementById('vg-stop'); st.hidden = false; await collecter(); b.disabled = false; st.hidden = true; } }, 'Lancer la collecte maintenant'),
+        h('button', { class: 'fr-btn fr-btn--tertiary fr-icon-close-line fr-btn--icon-left fr-ml-1w', id: 'vg-stop', type: 'button', hidden: true, onclick: () => { stop = true; V.toast('Arrêt après les médias en cours…', 'info'); } }, 'Arrêter'),
+        h('button', { class: 'fr-btn fr-btn--secondary fr-icon-search-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async (e) => {
+          e.target.disabled = true; const out = document.getElementById('vg-sortie'); out.textContent = 'Diagnostic en cours…';
+          const m = D.medias.find((x) => x.Flux_RSS); if (!m) { out.textContent = 'Aucun média n’a de Flux_RSS renseigné.'; e.target.disabled = false; return; }
+          const url = String(m.Flux_RSS).split(/\s+/)[0]; const diag = []; let res = '';
+          try { const it = V.parseFlux(await V.fetchTexte(url, { diag })); res = `→ ${it.length} article(s) lus. Premier : « ${it[0]?.titre || '—'} »`; } catch (er) { res = '→ ÉCHEC : ' + er.message; }
+          out.textContent = `Diagnostic sur « ${m.Libelle} »\n${url}\n\n${diag.join('\n')}\n${res}\n\nMédias : ${D.medias.length} · avec flux : ${D.medias.filter((x) => x.Flux_RSS).length} · en pause : ${D.medias.filter((x) => x.Pause_collecte).length} · tags : ${D.tags.length} · mode : ${V.opt('correspondance', 'tags')}`;
+          e.target.disabled = false;
+        } }, 'Diagnostic'),
+        h('button', { class: 'fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async () => {
+          const med = Object.fromEntries(D.medias.map((m) => [m.id, m]));
+          const cand = D.articles.filter((a) => a.Source !== 'Manuel' && a.Source !== 'Import licence' && !list(a.Article_complet).length && !a.Commentaire && ((med[a.Media] && V.mediaExclu(med[a.Media])) || V.PAGES_PERMANENTES.test(a.Titre || '') || V.DOMAINES_EXCLUS.test(V.hote(a.Lien))));
+          if (!cand.length) return V.toast('Aucun article hors actualité à supprimer.', 'success');
+          if (!confirm(`Supprimer ${cand.length} article(s) hors actualité (fiches formation, pages institutionnelles, offres d’emploi…) ?\n\nExemples :\n- ${cand.slice(0, 5).map((a) => a.Titre).join('\n- ')}\n\nLes articles avec un PDF ou un commentaire sont conservés.`)) return;
+          for (let i = 0; i < cand.length; i += 500) await V.apply([['BulkRemoveRecord', 'Data_articles', cand.slice(i, i + 500).map((a) => a.id)]]);
+          log(`Nettoyage : ${cand.length} article(s) hors actualité supprimé(s)`); V.toast(`${cand.length} article(s) supprimé(s)`, 'success'); dessiner();
+        } }, 'Nettoyer les articles hors actualité'),
+        h('p', { class: 'fr-mt-2w fr-mb-1w', id: 'vg-avance', style: 'font-weight:700', 'aria-live': 'polite' }, ''),
+        h('pre', { class: 'vg-log', id: 'vg-sortie' }, '')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Médias et flux'),
         h('p', { class: 'vg-small' }, 'Les flux se renseignent directement dans la table Data_medias. Le bouton « Tester » lit le flux sans rien enregistrer.'),
         table(['Média', 'Flux RSS', 'Mots-clés', 'Abonnés', 'Collecte', ''], D.medias.map((m) => [m.Libelle, h('span', { style: 'word-break:break-all;font-size:.75rem' }, m.Flux_RSS || '—'), m.Mots_cles || '', m.Premium ? '★' : '', m.Pause_collecte ? 'suspendue' : 'active',
@@ -237,7 +275,7 @@
     const c = V.conf();
     const champ = (l, el, hint) => h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label' }, l, hint ? h('span', { class: 'fr-hint-text' }, hint) : null), el);
     const nom = h('input', { class: 'fr-input', value: moi() });
-    const proxy = h('input', { class: 'fr-input', value: V.opt('proxy', 'https://corsproxy.io/?url={url}') });
+    const proxy = h('input', { class: 'fr-input', value: V.opt('proxy', ''), placeholder: 'Facultatif — ex. relais interne de la DSI : https://…?url={url}' });
     const inter = h('select', { class: 'fr-select' }, [[0, 'Désactivée'], [30, 'Toutes les 30 min'], [60, 'Toutes les heures'], [180, 'Toutes les 3 h'], [720, 'Toutes les 12 h']].map(([v, l]) => h('option', { value: v, selected: Number(V.opt('intervalle', 0)) === v }, l)));
     const corr = h('select', { class: 'fr-select' }, [['tags', 'Seulement les articles contenant un tag ou un mot-clé'], ['tous', 'Tous les articles des flux']].map(([v, l]) => h('option', { value: v, selected: V.opt('correspondance', 'tags') === v }, l)));
     const jr = h('input', { type: 'checkbox', id: 'vg-j', checked: V.opt('journalistes', true) });
@@ -249,7 +287,7 @@
         h('div', { class: 'fr-select-group' }, h('label', { class: 'fr-label' }, 'Articles retenus'), corr),
         h('div', { class: 'fr-select-group' }, h('label', { class: 'fr-label' }, 'Collecte automatique (tant que ce widget est ouvert sur un poste)'), inter),
         h('div', { class: 'fr-checkbox-group fr-mb-2w' }, jr, h('label', { class: 'fr-label', for: 'vg-j' }, 'Créer automatiquement les journalistes (auteur indiqué dans le flux)')),
-        champ('Proxy CORS (lecture des flux qui ne l’autorisent pas)', proxy, '{url} est remplacé par l’adresse du flux. Seules les adresses publiques des flux y transitent. Vide = désactivé.')),
+        champ('Relais personnalisé (facultatif)', proxy, 'Les flux sont lus en direct, sinon via des relais publics (allorigins, codetabs, rss2json…). Indiquez ici un relais interne s’il existe ; {url} est remplacé par l’adresse du flux.')),
       V.mode === 'rest' ? h('div', { class: 'vg-panel' }, h('h2', {}, 'Connexion Grist (application locale)'), champ('Serveur', srv, 'ex. https://grist.numerique.gouv.fr ou https://docs.getgrist.com'), champ('Identifiant du document', doc, 'Paramètres du document → Identifiant'), champ('Clé API', key, 'Profil → Clé API. Stockée dans ce navigateur uniquement.')) : null,
       h('button', { class: 'fr-btn fr-icon-check-line fr-btn--icon-left fr-mb-3w', type: 'button', onclick: async () => {
         V.local.set('moi', nom.value.trim());
@@ -269,7 +307,7 @@
               h('button', { class: 'fr-btn', type: 'button', onclick: async () => { try { await V.reparer(m); V.toast('Structure complétée', 'success'); dessiner(); } catch (e) { V.toast(e.message, 'error', 9000); } } }, 'Créer les éléments manquants'));
           } catch (e) { struct.textContent = 'Erreur : ' + e.message; }
         } }, 'Vérifier la structure'), struct),
-      h('div', { class: 'vg-panel' }, h('h2', {}, 'Sécurité'), h('p', { class: 'vg-small' }, 'Les colonnes Login et Mot_de_passe de Data_medias exposent les identifiants des abonnés à toute personne ayant accès au document : supprimez-les (clic droit sur la colonne → Supprimer) et laissez chaque abonné se connecter avec son propre navigateur.')));
+      D && D.medias.some((m) => 'Mot_de_passe' in m || 'Login' in m) && h('div', { class: 'vg-panel' }, h('h2', {}, 'Sécurité'), h('p', { class: 'vg-small' }, 'Les colonnes Login et Mot_de_passe de Data_medias exposent les identifiants des abonnés à toute personne ayant accès au document : supprimez-les (clic droit sur la colonne → Supprimer) et laissez chaque abonné se connecter avec son propre navigateur.')));
   }
 
   /* ================= Planification ================= */
