@@ -59,7 +59,7 @@ async function lire(url) {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const [medias, tagsT, articles, journalistes] = await Promise.all(['Data_medias', 'Data_tags', 'Data_articles', 'Data_journaliste'].map(rows));
-const tags = tagsT.filter((t) => t.Libelle).map((t) => ({ id: t.id, lib: t.Libelle, sec: THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u') }));
+const tags = tagsT.filter((t) => t.Libelle).map((t) => ({ id: t.id, lib: t.Libelle, sec: THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}-])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}-])`, 'u') }));
 const liens = new Set(articles.map((a) => a.Lien).filter(Boolean));
 const guids = new Set(articles.map((a) => a.Guid).filter(Boolean));
 const titres = new Set(articles.map((a) => norm(a.Titre) + '|' + a.Media));

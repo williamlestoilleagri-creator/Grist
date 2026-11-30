@@ -131,7 +131,7 @@
       const creerJ = V.opt('journalistes', true);
       const liens = new Set(D.articles.map((a) => a.Lien).filter(Boolean));
       const guids = new Set(D.articles.map((a) => a.Guid).filter(Boolean));
-      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, sec: V.THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
+      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, sec: V.THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}-])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}-])`, 'u'), lib: t.Libelle }));
       const jIdx = new Map(D.journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
       let total = 0;
       const exclus = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte && V.mediaExclu(x));
@@ -215,14 +215,16 @@
         } }, 'Diagnostic'),
         h('button', { class: 'fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async () => {
           const med = Object.fromEntries(D.medias.map((m) => [m.id, m]));
-          const cand = D.articles.filter((a) => a.Source !== 'Manuel' && a.Source !== 'Import licence' && !list(a.Article_complet).length && !a.Commentaire && ((med[a.Media] && V.mediaExclu(med[a.Media])) || V.PAGES_PERMANENTES.test(a.Titre || '') || V.DOMAINES_EXCLUS.test(V.hote(a.Lien))));
+          const tg = D.tags.filter((t) => t.Libelle && !V.THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase())).map((t) => new RegExp(`(^|[^\\p{L}\\p{N}-])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}-])`, 'u'));
+          const pertinent = (a) => { const txt = ' ' + norm((a.Titre || '') + ' ' + (a.Chapeau || '')) + ' '; const mc = String(med[a.Media]?.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean); return V.opt('correspondance', 'tags') !== 'tags' || tg.some((r) => r.test(txt)) || mc.some((k) => txt.includes(norm(k))); };
+          const cand = D.articles.filter((a) => a.Source === 'RSS' && !list(a.Article_complet).length && !a.Commentaire && ((med[a.Media] && V.mediaExclu(med[a.Media])) || V.PAGES_PERMANENTES.test(a.Titre || '') || V.DOMAINES_EXCLUS.test(V.hote(a.Lien)) || !pertinent(a)));
           const rep = D.articles.filter((a) => !cand.includes(a)).map((a) => { const lib = med[a.Media]?.Libelle; const t = V.nettoyerTitre(a.Titre, lib); const c = V.nettoyerChapeau(a.Chapeau, a.Titre, lib); return t !== (a.Titre || '') || c !== (a.Chapeau || '') ? ['UpdateRecord', 'Data_articles', a.id, { Titre: t, Chapeau: c }] : null; }).filter(Boolean);
           if (rep.length) { await V.apply(rep); V.toast(`${rep.length} titre(s)/chapeau(x) nettoyé(s)`, 'success'); }
           if (!cand.length) { if (rep.length) dessiner(); return V.toast('Aucun article hors actualité à supprimer.', 'success'); }
-          if (!confirm(`Supprimer ${cand.length} article(s) hors actualité (fiches formation, pages institutionnelles, offres d’emploi…) ?\n\nExemples :\n- ${cand.slice(0, 5).map((a) => a.Titre).join('\n- ')}\n\nLes articles avec un PDF ou un commentaire sont conservés.`)) return;
+          if (!confirm(`Supprimer ${cand.length} article(s) hors sujet ou hors actualité (aucun tag réellement présent, fiches formation, pages institutionnelles, offres d’emploi…) ?\n\nExemples :\n- ${cand.slice(0, 5).map((a) => a.Titre).join('\n- ')}\n\nLes articles avec un PDF ou un commentaire sont conservés.`)) return;
           for (let i = 0; i < cand.length; i += 500) await V.apply([['BulkRemoveRecord', 'Data_articles', cand.slice(i, i + 500).map((a) => a.id)]]);
           log(`Nettoyage : ${cand.length} article(s) hors actualité supprimé(s)`); V.toast(`${cand.length} article(s) supprimé(s)`, 'success'); dessiner();
-        } }, 'Nettoyer les articles hors actualité'),
+        } }, 'Nettoyer les articles hors sujet'),
         h('p', { class: 'fr-mt-2w fr-mb-1w', id: 'vg-avance', style: 'font-weight:700', 'aria-live': 'polite' }, ''),
         h('pre', { class: 'vg-log', id: 'vg-sortie' }, '')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Médias et flux'),
@@ -240,8 +242,10 @@
     const mes = new Set(D.medias.filter((m) => moi() && norm(m.Abonne_referent).includes(norm(moi()))).map((m) => m.id));
     const arr = D.articles.filter((a) => a.Statut_PDF === 'À capturer' && (!filtreMoi || mes.has(a.Media))).sort((a, b) => (b.Date_publication || 0) - (a.Date_publication || 0));
     V.add(z, 
-      h('div', { class: 'fr-callout fr-mb-2w' }, h('h2', { class: 'fr-callout__title fr-h6' }, 'Comment capturer un article en PDF (30 secondes)'),
-        h('ol', { class: 'fr-callout__text fr-text--sm' }, h('li', {}, 'Cliquez sur « Ouvrir l’article » : il s’ouvre sur le site, avec votre session d’abonné.'), h('li', {}, 'Si le site le propose, utilisez sa fonction « Imprimer / PDF ». Sinon : Ctrl + P → Destination « Enregistrer au format PDF » (le « mode lecture » du navigateur donne un PDF plus propre).'), h('li', {}, 'Glissez le fichier PDF sur la zone de l’article ci-dessous, ou cliquez dessus pour le choisir.'))),
+      h('div', { class: 'fr-callout fr-mb-2w' }, h('h2', { class: 'fr-callout__title fr-h6' }, 'À quoi sert cette page ?'),
+        h('p', { class: 'fr-callout__text fr-text--sm' }, 'Les articles ci-dessous viennent de médias payants. Vos collègues sans abonnement n’en voient que le titre. Vous, qui êtes abonné, pouvez mettre l’article complet à leur disposition en PDF :'),
+        h('ol', { class: 'fr-text--sm' }, h('li', {}, h('strong', {}, '① Ouvrir l’article sur le site'), ' : il s’affiche en entier car vous êtes connecté avec votre abonnement.'), h('li', {}, 'Dans cet onglet, faites ', h('strong', {}, 'Ctrl + P'), ', choisissez la destination ', h('strong', {}, '« Enregistrer au format PDF »'), ' puis Enregistrer (le fichier arrive dans vos Téléchargements).'), h('li', {}, h('strong', {}, '② Joindre le PDF'), ' : choisissez ce fichier. C’est fini — l’article passe en « PDF disponible » pour tout le monde.')),
+        h('p', { class: 'fr-text--sm fr-mb-0' }, 'Rien d’intéressant ? « Pas besoin de PDF » le retire de cette liste, « Hors sujet » le supprime de la veille.')),
       h('div', { class: 'fr-toggle fr-mb-2w' }, h('input', { type: 'checkbox', class: 'fr-toggle__input', id: 'vg-moi', checked: filtreMoi, onchange: (e) => { V.local.set('captureMoi', e.target.checked); dessiner(); } }), h('label', { class: 'fr-toggle__label', for: 'vg-moi' }, moi() ? `Seulement mes médias (${moi()})` : 'Seulement mes médias (renseignez votre nom dans Réglages)')),
       h('p', { class: 'vp-counter' }, `${arr.length} article(s) à capturer`),
       arr.length ? arr.slice(0, 100).map(ligneCapture) : h('div', { class: 'vp-empty' }, 'Rien à capturer. 🎉'));
@@ -249,16 +253,23 @@
   function ligneCapture(a) {
     const m = D.media[a.Media] || {};
     const inp = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true, onchange: (e) => deposer(a, [...e.target.files]) });
-    const drop = h('div', { class: 'vg-drop', role: 'button', tabindex: '0', onclick: () => inp.click(), onkeydown: (e) => { if (e.key === 'Enter') inp.click(); } }, '📄 Déposer le PDF ici', inp);
-    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
-    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); deposer(a, [...e.dataTransfer.files]); });
-    return h('div', { class: 'vg-row' },
-      h('div', {}, h('strong', {}, a.Titre), h('div', { class: 'vg-small' }, `${m.Libelle || ''} · ${V.fmtDT(a.Date_publication)}${m.Abonne_referent ? ' · référent : ' + m.Abonne_referent : ''}${a.Mots_cles_detectes ? ' · ' + a.Mots_cles_detectes : ''}`),
-        h('div', { class: 'fr-btns-group fr-btns-group--inline-sm fr-mt-1v' },
-          a.Lien ? h('a', { class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-external-link-line fr-btn--icon-left', href: a.Lien, target: '_blank', rel: 'noopener' }, 'Ouvrir l’article') : null,
-          h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline', type: 'button', onclick: async () => { await V.apply([['UpdateRecord', 'Data_articles', a.id, { Statut_PDF: 'Sans objet' }]]); log(`« ${a.Titre} » : sans objet`); dessiner(); } }, 'Pas pertinent'))),
-      drop);
+    const etape = (n, txt) => h('span', { style: 'display:inline-flex;align-items:center;justify-content:center;width:1.4rem;height:1.4rem;border-radius:50%;background:#000091;color:#fff;font-weight:700;font-size:.8rem;margin-right:.4rem' }, n);
+    const ligne = h('div', { class: 'vg-panel', style: 'padding:1rem;margin-bottom:.75rem' },
+      h('strong', { style: 'display:block;font-size:1rem' }, V.nettoyerTitre(a.Titre, m.Libelle)),
+      h('div', { class: 'vg-small fr-mb-1w' }, `${m.Libelle || ''} · ${V.fmtDT(a.Date_publication)}${a.Mots_cles_detectes ? ' · tags : ' + a.Mots_cles_detectes : ''}`),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:.5rem;align-items:center' },
+        h('button', { class: 'fr-btn fr-btn--sm fr-btn--secondary', type: 'button', disabled: !a.Lien, onclick: () => window.open(a.Lien, '_blank', 'noopener') }, etape('1'), 'Ouvrir l’article sur le site'),
+        h('span', { class: 'vg-small' }, '→ Ctrl + P → « Enregistrer au format PDF » →'),
+        h('button', { class: 'fr-btn fr-btn--sm', type: 'button', onclick: () => inp.click() }, etape('2'), 'Joindre le PDF'),
+        h('span', { style: 'flex:1' }),
+        h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline', type: 'button', title: 'Retire l’article de la liste « à capturer » (il reste dans la veille, sans PDF)', onclick: async () => { await V.apply([['UpdateRecord', 'Data_articles', a.id, { Statut_PDF: 'Sans objet' }]]); log(`« ${a.Titre} » : pas de PDF`); dessiner(); } }, 'Pas besoin de PDF'),
+        h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline', type: 'button', title: 'Supprime l’article de la veille (hors sujet)', onclick: async () => { if (!confirm('Supprimer cet article de la veille (hors sujet) ?')) return; await V.apply([['RemoveRecord', 'Data_articles', a.id]]); log(`« ${a.Titre} » : supprimé (hors sujet)`); dessiner(); } }, 'Hors sujet : supprimer')),
+      inp);
+    // On peut aussi glisser le fichier PDF n'importe où sur la carte
+    ligne.addEventListener('dragover', (e) => { e.preventDefault(); ligne.style.outline = '3px dashed #000091'; });
+    ligne.addEventListener('dragleave', () => { ligne.style.outline = ''; });
+    ligne.addEventListener('drop', (e) => { e.preventDefault(); ligne.style.outline = ''; deposer(a, [...e.dataTransfer.files]); });
+    return ligne;
   }
   async function deposer(a, files) {
     const pdfs = files.filter((f) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
