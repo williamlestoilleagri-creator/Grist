@@ -1,0 +1,180 @@
+/* Veille presse — noyau commun aux widgets Grist et à l'application locale.
+ * Mode « grist »  : la page est un widget personnalisé (API plugin Grist, accès complet).
+ * Mode « rest »   : la page est ouverte hors Grist (application locale) : API REST + clé API.
+ */
+(function () {
+  'use strict';
+  const V = (window.V = {});
+  const qs = new URLSearchParams(location.search);
+  V.mode = !qs.has('local') && window.self !== window.top && window.grist ? 'grist' : 'rest';
+
+  /* ---------- Utilitaires ---------- */
+  V.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  V.norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  V.list = (v) => (Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v) : v == null || v === '' ? [] : [v]);
+  V.L = (arr) => ['L', ...arr];
+  V.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  V.fmtDate = (s) => { if (!s) return ''; const d = new Date(typeof s === 'number' ? s * 1000 : s); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  V.fmtDT = (s) => { if (!s) return ''; const d = new Date(typeof s === 'number' ? s * 1000 : s); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+  V.now = () => Math.floor(Date.now() / 1000);
+  V.h = function (tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v; else if (k === 'html') el.innerHTML = v; else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v); else if (k in el && typeof v !== 'string') el[k] = v; else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    return el;
+  };
+  V.add = (el, ...kids) => { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k))); return el; };
+  V.toast = (msg, type = 'info', ms = 5000) => {
+    let box = document.getElementById('v-toasts');
+    if (!box) { box = V.h('div', { id: 'v-toasts', style: 'position:fixed;right:1rem;bottom:1rem;z-index:3000;display:flex;flex-direction:column;gap:.5rem;max-width:min(26rem,calc(100vw - 2rem))', 'aria-live': 'polite' }); document.body.append(box); }
+    const t = V.h('div', { class: `fr-alert fr-alert--${type} fr-alert--sm`, style: 'background:var(--background-default-grey);box-shadow:0 4px 14px rgba(0,0,0,.2)' }, V.h('p', {}, msg));
+    box.append(t); setTimeout(() => t.remove(), ms);
+  };
+
+  /* ---------- Réglages (options du widget ou navigateur) ---------- */
+  const LSK = 'veille-premium:';
+  let gristOptions = {};
+  V.local = { get: (k, d) => { try { const v = localStorage.getItem(LSK + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(LSK + k, JSON.stringify(v)); } catch (e) { /* stockage bloqué */ } } };
+  V.opt = (k, d) => (V.mode === 'grist' ? (gristOptions[k] ?? d) : V.local.get('opt:' + k, d));
+  V.setOpt = async (k, v) => { if (V.mode === 'grist') { gristOptions[k] = v; try { await grist.setOption(k, v); } catch (e) { V.local.set('opt:' + k, v); } } else V.local.set('opt:' + k, v); };
+  V.conf = () => Object.assign({ server: 'https://grist.numerique.gouv.fr', docId: '', apiKey: '' }, V.local.get('conf', {}));
+
+  /* ---------- Accès aux données ---------- */
+  let tok = null;
+  async function access() {
+    if (V.mode === 'grist') {
+      if (!tok || Date.now() > tok.exp) { const t = await grist.docApi.getAccessToken({ readOnly: false }); tok = { base: t.baseUrl, q: 'auth=' + t.token, exp: Date.now() + Math.max(30, (t.ttl || 300) - 30) * 1000 }; }
+      return { base: tok.base, q: tok.q, headers: {} };
+    }
+    const c = V.conf();
+    if (!c.docId) throw new Error('Application locale : renseignez le serveur, l’identifiant du document et la clé API (Réglages).');
+    return { base: c.server.replace(/\/+$/, '') + '/api/docs/' + encodeURIComponent(c.docId), q: '', headers: c.apiKey ? { Authorization: 'Bearer ' + c.apiKey } : {} };
+  }
+  async function rest(path, opt = {}) {
+    const a = await access();
+    const url = a.base + path + (a.q ? (path.includes('?') ? '&' : '?') + a.q : '');
+    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({}, a.headers, opt.headers || {}) }));
+    if (!r.ok) throw new Error(`Grist ${r.status} : ${(await r.text()).slice(0, 250)}`);
+    return r;
+  }
+  /** Lignes d'une table : [{id, Col: valeur…}] */
+  V.rows = async (table) => {
+    if (V.mode === 'grist') {
+      const t = await grist.docApi.fetchTable(table);
+      return (t.id || []).map((id, i) => { const o = { id }; for (const k of Object.keys(t)) o[k] = t[k][i]; return o; });
+    }
+    const j = await (await rest(`/tables/${table}/records`)).json();
+    return j.records.map((r) => Object.assign({ id: r.id }, r.fields));
+  };
+  V.apply = async (actions) => {
+    if (!actions.length) return { retValues: [] };
+    if (V.mode === 'grist') return grist.docApi.applyUserActions(actions);
+    const r = await rest('/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(actions) });
+    return r.json();
+  };
+  V.tables = async () => {
+    if (V.mode === 'grist') return (await V.rows('_grist_Tables')).map((t) => t.tableId);
+    return (await (await rest('/tables')).json()).tables.map((t) => t.id);
+  };
+  V.columns = async (table) => {
+    if (V.mode === 'grist') {
+      const tabs = await V.rows('_grist_Tables'); const t = tabs.find((x) => x.tableId === table); if (!t) return [];
+      return (await V.rows('_grist_Tables_column')).filter((c) => c.parentId === t.id).map((c) => c.colId);
+    }
+    try { return (await (await rest(`/tables/${table}/columns`)).json()).columns.map((c) => c.id); } catch (e) { return []; }
+  };
+  /** Dépôt de fichiers en pièces jointes : renvoie les identifiants */
+  V.upload = async (files) => {
+    const fd = new FormData(); for (const f of files) fd.append('upload', f, f.name);
+    return (await rest('/attachments', { method: 'POST', body: fd })).json();
+  };
+  const blobs = {};
+  V.attachmentURL = async (id) => {
+    if (blobs[id]) return blobs[id];
+    const r = await rest(`/attachments/${id}/download`);
+    blobs[id] = URL.createObjectURL(await r.blob());
+    return blobs[id];
+  };
+  V.attachmentInfo = async (id) => { try { return await (await rest(`/attachments/${id}`)).json(); } catch (e) { return {}; } };
+
+  /* ---------- Structure attendue ---------- */
+  V.SCHEMA = {
+    Data_medias: [['Libelle', 'Text'], ['URL', 'Text'], ['Image_logo', 'Attachments'], ['Flux_RSS', 'Text', 'Une ou plusieurs adresses de flux RSS/Atom, une par ligne'], ['Mots_cles', 'Text', 'Mots-clés propres à ce média (séparés par des virgules), en plus des tags'], ['Premium', 'Bool', 'Articles réservés aux abonnés : un PDF sera à capturer'], ['Abonne_referent', 'Text', 'Agent titulaire de l’abonnement, chargé de la capture des PDF'], ['Actif_collecte', 'Bool', 'Décocher pour suspendre la collecte de ce média']],
+    Data_tags: [['Libelle', 'Text']],
+    Data_journaliste: [['Prenom', 'Text'], ['Nom', 'Text'], ['Media', 'Ref:Data_medias']],
+    Data_articles: [['Date_publication', 'DateTime:Europe/Paris'], ['Media', 'Ref:Data_medias'], ['Titre', 'Text'], ['Chapeau', 'Text'], ['Journaliste', 'RefList:Data_journaliste'], ['Article_complet', 'Attachments'], ['Lien', 'Text'], ['Tags', 'RefList:Data_tags'],
+      ['Statut_PDF', 'Choice', 'À capturer / Disponible / Sans objet', ['À capturer', 'Disponible', 'Sans objet']], ['Source', 'Choice', 'Origine de la ligne', ['RSS', 'Manuel', 'Import licence']], ['Mots_cles_detectes', 'Text'], ['Capture_par', 'Text'], ['Capture_le', 'DateTime:Europe/Paris'], ['Guid', 'Text', 'Identifiant de l’article dans le flux (dédoublonnage)']],
+  };
+  const colInfo = ([id, type, desc, choices]) => Object.assign({ type, isFormula: false, label: id.replace(/_/g, ' ') }, desc ? { description: desc } : {}, choices ? { widgetOptions: JSON.stringify({ choices }) } : {});
+  /** Compare la structure du document à celle attendue */
+  V.verifier = async () => {
+    const tables = await V.tables(); const manque = [];
+    for (const [t, cols] of Object.entries(V.SCHEMA)) {
+      if (!tables.includes(t)) { manque.push({ table: t, col: null }); continue; }
+      const ex = await V.columns(t);
+      cols.forEach((c) => { if (!ex.includes(c[0])) manque.push({ table: t, col: c }); });
+    }
+    return manque;
+  };
+  V.reparer = async (manque) => {
+    const actions = [];
+    const nouvelles = manque.filter((m) => !m.col).map((m) => m.table);
+    // ordre : tables référencées d'abord
+    for (const t of ['Data_medias', 'Data_tags', 'Data_journaliste', 'Data_articles'].filter((x) => nouvelles.includes(x))) {
+      const cols = V.SCHEMA[t].map((c) => Object.assign({ id: c[0] }, colInfo(c)));
+      if (t === 'Data_journaliste') cols.push({ id: 'Libelle', type: 'Any', isFormula: true, formula: '$Prenom + " " + $Nom' });
+      actions.push(['AddTable', t, cols]);
+    }
+    manque.filter((m) => m.col && !nouvelles.includes(m.table)).forEach((m) => actions.push(['AddColumn', m.table, m.col[0], colInfo(m.col)]));
+    return V.apply(actions);
+  };
+
+  /* ---------- Chargement des données de veille ---------- */
+  V.charger = async () => {
+    const [articles, medias, tags, journalistes] = await Promise.all(['Data_articles', 'Data_medias', 'Data_tags', 'Data_journaliste'].map((t) => V.rows(t).catch(() => [])));
+    return { articles, medias, tags, journalistes, media: Object.fromEntries(medias.map((m) => [m.id, m])), tag: Object.fromEntries(tags.map((t) => [t.id, t])), journaliste: Object.fromEntries(journalistes.map((j) => [j.id, j])) };
+  };
+
+  /* ---------- Flux RSS ---------- */
+  V.fetchTexte = async (url) => {
+    const proxy = V.opt('proxy', 'https://corsproxy.io/?url={url}');
+    try { const r = await fetch(url); if (r.ok) return await r.text(); throw new Error('HTTP ' + r.status); }
+    catch (e) {
+      if (!proxy) throw new Error('Le site refuse la lecture directe (CORS) et aucun proxy n’est configuré');
+      const r = await fetch(proxy.replace('{url}', encodeURIComponent(url))); if (!r.ok) throw new Error('Proxy : HTTP ' + r.status); return r.text();
+    }
+  };
+  const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
+  V.strip = strip;
+  V.parseFlux = (xml) => {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    if (doc.querySelector('parsererror')) throw new Error('Contenu reçu non reconnu comme un flux RSS/Atom');
+    const g = (el, ...tags) => { for (const t of tags) { const x = el.getElementsByTagName(t)[0]; if (x && x.textContent.trim()) return x.textContent.trim(); } return ''; };
+    return [...doc.querySelectorAll('item, entry')].map((el) => {
+      const l = [...el.getElementsByTagName('link')].find((x) => !x.getAttribute('rel') || x.getAttribute('rel') === 'alternate');
+      const lien = (l && (l.getAttribute('href') || l.textContent.trim())) || g(el, 'guid');
+      const auteur = g(el, 'dc:creator', 'creator', 'author') .replace(/\(.*?\)|<.*?>|[\w.+-]+@[\w.-]+/g, '').trim();
+      return { titre: strip(g(el, 'title')), lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
+    }).filter((x) => x.titre);
+  };
+  /** Métadonnées d'une page web (titre, chapeau, date, auteur) */
+  V.metaPage = async (url) => {
+    const html = await V.fetchTexte(url);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const m = (...names) => { for (const n of names) { const e = doc.querySelector(`meta[property="${n}"], meta[name="${n}"]`); if (e?.content) return e.content.trim(); } return ''; };
+    return { titre: m('og:title', 'twitter:title') || doc.title || '', chapeau: m('og:description', 'description', 'twitter:description'), date: m('article:published_time', 'date', 'DC.date', 'pubdate'), auteur: m('author', 'article:author'), site: m('og:site_name') };
+  };
+
+  /** Démarrage : renvoie une promesse résolue quand l'accès est prêt */
+  V.init = () => new Promise((res) => {
+    if (V.mode !== 'grist') return res();
+    grist.ready({ requiredAccess: 'full', allowSelectBy: false });
+    let done = false;
+    grist.onOptions((o) => { gristOptions = o || {}; if (!done) { done = true; res(); } });
+    setTimeout(() => { if (!done) { done = true; res(); } }, 1500);
+  });
+})();

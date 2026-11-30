@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" data-fr-scheme="system">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille presse — application</title>
+<link rel="stylesheet" href="../suite/assets/dsfr/dsfr.min.css">
+<link rel="stylesheet" href="../suite/assets/dsfr/utility/icons/icons.min.css">
+<link rel="stylesheet" href="veille.css">
+<style>
+  body{display:flex;flex-direction:column;height:100vh;margin:0}
+  .vl-head{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:.75rem 1.25rem;background:var(--background-default-grey);border-bottom:1px solid var(--border-default-grey)}
+  .vl-head .fr-logo{font-size:.75rem}
+  .vl-head h1{font-size:1.25rem;margin:0;flex:1}
+  iframe.vl-app{flex:1;border:0;width:100%}
+</style>
+</head>
+<body>
+<header class="vl-head">
+  <p class="fr-logo">Préfète<br>de la région<br>Bretagne</p>
+  <h1>Veille presse <span class="fr-badge fr-badge--sm fr-badge--info">application locale</span></h1>
+  <nav class="fr-btns-group fr-btns-group--inline-sm" aria-label="Sections" style="margin:0">
+    <button class="fr-btn fr-btn--sm" type="button" data-src="consultation.html?local=1" aria-current="page">Consultation</button>
+    <button class="fr-btn fr-btn--sm fr-btn--tertiary" type="button" data-src="gestion.html?local=1">Gestion (collecte, PDF, réglages)</button>
+  </nav>
+</header>
+<div id="alerte" hidden class="fr-alert fr-alert--info fr-m-2w">
+  <h3 class="fr-alert__title">Première utilisation</h3>
+  <p>Ouvrez « Gestion », onglet « Réglages &amp; structure », et renseignez le serveur Grist, l’identifiant du document et votre clé API. Les mêmes données que dans Grist s’afficheront ici.</p>
+</div>
+<iframe class="vl-app" id="vue" src="consultation.html?local=1" title="Application de veille"></iframe>
+<script>
+  document.querySelectorAll('[data-src]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.getElementById('vue').src = b.dataset.src;
+      document.querySelectorAll('[data-src]').forEach(function (x) { x.className = 'fr-btn fr-btn--sm' + (x === b ? '' : ' fr-btn--tertiary'); x.toggleAttribute('aria-current', x === b); });
+    });
+  });
+  try { var c = JSON.parse(localStorage.getItem('veille-premium:conf') || '{}'); if (!c.docId) document.getElementById('alerte').hidden = false; } catch (e) {}
+</script>
+</body>
+</html>
