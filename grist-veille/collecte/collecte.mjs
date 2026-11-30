@@ -4,8 +4,12 @@ const SERVER = (process.env.GRIST_SERVER || 'https://grist.numerique.gouv.fr').r
 const DOC = process.env.GRIST_DOC_ID, KEY = process.env.GRIST_API_KEY;
 const MODE = process.env.COLLECTE_MODE || 'tags';
 const JOURS = Number(process.env.COLLECTE_JOURS || 7);                 // ancienneté maximale des articles
+const FP = !/^(non|0|false)$/i.test(process.env.COLLECTE_FONCTION_PUBLIQUE || 'oui');
 const NETTOYAGE = /^(oui|1|true)$/i.test(process.env.COLLECTE_NETTOYAGE || '');
 const TYPES_EXCLUS = (process.env.COLLECTE_TYPES_EXCLUS ?? 'Institutionnel,Institutionnel européen,Enseignement & recherche').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+const DOMAINES_EXCLUS = /(^|\.)(gouv\.fr|bretagne\.bzh|europa\.eu|inrae\.fr|anses\.fr|agencebio\.org|franceagrimer\.fr|chambres-agriculture[\w-]*\.fr|chambre-agriculture[\w-]*\.fr|institut-agro[\w-]*\.fr|onisep\.fr|ideo\.bretagne\.bzh|service-public\.fr|vie-publique\.fr|legifrance\.gouv\.fr|parcoursup\.fr|pole-emploi\.fr|francetravail\.fr|indeed\.\w+|welcometothejungle\.com)$/i;
+const PAGES_PERMANENTES = /^(btsa?|bac pro|bts|capa?|cs|certificat de sp[ée]cialisation|licence( pro)?|master|bp|brevet professionnel|bprea)\b|fiche m[ée]tier|offre d['’]emploi|\b(h\/f|f\/h|cdi|cdd)\b|\brecrute\b|\bstage\b|\balternance\b|conditions d['’]admission|mentions l[ée]gales|plan du site|charte graphique|nous contacter|qui sommes-nous/i;
+const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 const THEMES_SECONDAIRES = (process.env.COLLECTE_THEMES_SECONDAIRES ?? 'Territoire breton').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 if (!DOC || !KEY) { console.error('GRIST_DOC_ID et GRIST_API_KEY sont obligatoires (secrets du dépôt).'); process.exit(1); }
 const BASE = `${SERVER}/api/docs/${encodeURIComponent(DOC)}`;
@@ -34,7 +38,8 @@ function parseFlux(xml) {
     if (source && titre.endsWith(' - ' + source)) titre = titre.slice(0, -(source.length + 3));
     const lien = ent(tag(b, 'link')) || attr(b, 'link', 'href') || ent(tag(b, 'guid'));
     const chapeau = strip(tag(b, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500);
-    return { titre, lien, guid: ent(tag(b, 'guid', 'id')) || lien, date: tag(b, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: chapeau === titre || chapeau.startsWith(titre) ? '' : chapeau, auteur: strip(tag(b, 'dc:creator', 'author')).replace(/[\w.+-]+@[\w.-]+|\(.*?\)/g, '').trim() };
+    const sourceUrl = attr(b, 'source', 'url');
+    return { sourceUrl, titre, lien, guid: ent(tag(b, 'guid', 'id')) || lien, date: tag(b, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: chapeau === titre || chapeau.startsWith(titre) ? '' : chapeau, auteur: strip(tag(b, 'dc:creator', 'author')).replace(/[\w.+-]+@[\w.-]+|\(.*?\)/g, '').trim() };
   }).filter((x) => x.titre);
 }
 
@@ -59,9 +64,9 @@ const liens = new Set(articles.map((a) => a.Lien).filter(Boolean));
 const guids = new Set(articles.map((a) => a.Guid).filter(Boolean));
 const titres = new Set(articles.map((a) => norm(a.Titre) + '|' + a.Media));
 const jIdx = new Map(journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
-const exclu = (m) => TYPES_EXCLUS.includes(String(m.Type_media || '').trim().toLowerCase());
+const exclu = (m) => TYPES_EXCLUS.includes(String(m.Type_media || '').trim().toLowerCase()) || DOMAINES_EXCLUS.test(hote(m.URL)) || DOMAINES_EXCLUS.test(String(m.Flux_RSS || '').match(/site(?::|%3A)([\w.-]+)/i)?.[1] || '');
 const aCollecter = medias.filter((m) => m.Flux_RSS && !m.Pause_collecte && !exclu(m));
-if (medias.some(exclu)) console.log(`${medias.filter(exclu).length} source(s) institutionnelle(s) ignorée(s) (Type_media : ${TYPES_EXCLUS.join(', ')}).`);
+if (medias.some(exclu)) console.log(`${medias.filter(exclu).length} source(s) non journalistique(s) ignorée(s) : ${medias.filter(exclu).map((m) => m.Libelle).join(', ')}.`);
 if (NETTOYAGE) {
   const ids = articles.filter((a) => a.Source === 'RSS' && !(a.Article_complet && a.Article_complet.length > 1) && !a.Commentaire).map((a) => a.id);
   for (let i = 0; i < ids.length; i += 500) await apply([['BulkRemoveRecord', 'Data_articles', ids.slice(i, i + 500)]]);
@@ -76,13 +81,18 @@ console.log(`${aCollecter.length} média(s) à collecter, ${tags.length} tag(s),
 let total = 0, erreurs = 0;
 for (const m of aCollecter) {
   const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-  let lus = 0, ajout = 0, sansTag = 0, deja = 0, vieux = 0;
-  for (const url of String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u))) {
+  let lus = 0, ajout = 0, sansTag = 0, deja = 0, vieux = 0, horsPresse = 0;
+  const urls = String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u));
+  const site = String(m.Flux_RSS).match(/site(?::|%3A)([\w./-]+)/i)?.[1];
+  const specialise = /agricole|agroalimentaire|forêt/i.test(String(m.Type_media || ''));
+  if (FP && site && !specialise) urls.push('https://news.google.com/rss/search?' + new URLSearchParams({ q: `site:${site} ("fonction publique" OR fonctionnaires OR "agents publics" OR préfet OR préfète OR "ministère de l'Agriculture" OR "ministre de l'Agriculture" OR "services de l'État")`, hl: 'fr', gl: 'FR', ceid: 'FR:fr' }));
+  for (const url of urls) {
     let items;
     try { items = parseFlux(await lire(url)); } catch (e) { erreurs++; console.log(`✖ ${m.Libelle} : ${e.message}`); continue; }
     lus += items.length;
     const recs = [];
     for (const it of items) {
+      if ((it.sourceUrl && DOMAINES_EXCLUS.test(hote(it.sourceUrl))) || DOMAINES_EXCLUS.test(hote(it.lien)) || PAGES_PERMANENTES.test(it.titre)) { horsPresse++; continue; }
       const dPub = new Date(it.date);
       if (!isNaN(dPub) && dPub < limite) { vieux++; continue; }
       const cleTitre = norm(it.titre) + '|' + m.id;
@@ -110,7 +120,7 @@ for (const m of aCollecter) {
     await pause(1500);
   }
   total += ajout;
-  console.log(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) → ${ajout} ajouté(s), ${sansTag} hors sujet, ${vieux} trop ancien(s), ${deja} déjà présent(s)`);
+  console.log(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) → ${ajout} ajouté(s), ${sansTag} hors sujet, ${horsPresse} hors actualité, ${vieux} trop ancien(s), ${deja} déjà présent(s)`);
 }
 console.log(`\nTerminé : ${total} article(s) ajouté(s), ${erreurs} flux en erreur.`);
 if (process.env.GITHUB_STEP_SUMMARY) { const fs = await import('node:fs'); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Collecte veille presse\n\n${total} article(s) ajouté(s) dans Grist · ${aCollecter.length} média(s) · ${erreurs} flux en erreur\n`); }
