@@ -53,13 +53,15 @@
       const creerJ = V.opt('journalistes', true);
       const liens = new Set(D.articles.map((a) => a.Lien).filter(Boolean));
       const guids = new Set(D.articles.map((a) => a.Guid).filter(Boolean));
-      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
+      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, sec: V.THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
       const jIdx = new Map(D.journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
       let total = 0;
-      const aCollecter = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte);
+      const exclus = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte && V.mediaExclu(x));
+      const aCollecter = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte && !V.mediaExclu(x));
+      const limite = Date.now() - 7 * 86400000;
       if (!aCollecter.length) ecrire(`⚠ Aucun média à collecter : ${D.medias.length} média(s) dans Data_medias, aucun avec un Flux_RSS renseigné et Pause_collecte décochée.`);
       if (!tags.length) ecrire('⚠ Aucun tag dans Data_tags : en mode « articles avec un tag », rien ne sera retenu.');
-      ecrire(`Collecte de ${aCollecter.length} média(s)…`);
+      ecrire(`Collecte de ${aCollecter.length} média(s)…${exclus.length ? ` (${exclus.length} source(s) non journalistique(s) ignorée(s) : ${exclus.map((x) => x.Libelle).join(', ')})` : ''}`);
       let faits = 0; stop = false; V.resetRelais();
       const avance = document.getElementById('vg-avance');
       const maj = () => { if (avance) avance.textContent = `⏳ ${faits}/${aCollecter.length} média(s) traité(s) · ${total} article(s) ajouté(s)` + (stop ? ' · arrêt demandé…' : ''); };
@@ -68,18 +70,21 @@
         if (stop) return;
         const flux = String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u));
         const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-        let nouveaux = 0, ignores = 0, lus = 0, deja = 0;
+        let nouveaux = 0, ignores = 0, lus = 0, deja = 0, horsPresse = 0, vieux = 0;
         for (const url of flux) {
           let items;
-          try { items = V.parseFlux(await V.fetchTexte(url)); } catch (e) { ecrire(`✖ ${m.Libelle} : ${e.message}`); log(`Collecte ${m.Libelle} : erreur ${e.message}`); continue; }
+          try { items = V.parseFlux(await V.fetchTexte(V.fraicheur(url))); } catch (e) { ecrire(`✖ ${m.Libelle} : ${e.message}`); log(`Collecte ${m.Libelle} : erreur ${e.message}`); continue; }
           lus += items.length;
           const recs = [];
           for (const it of items) {
+            if ((it.sourceUrl && V.DOMAINES_EXCLUS.test(V.hote(it.sourceUrl))) || V.DOMAINES_EXCLUS.test(V.hote(it.lien)) || V.PAGES_PERMANENTES.test(it.titre)) { horsPresse++; continue; }
+            const dPub = new Date(it.date); if (!isNaN(dPub) && dPub < limite) { vieux++; continue; }
             if ((it.lien && liens.has(it.lien)) || guids.has(it.guid)) { deja++; continue; }
             const txt = ' ' + norm(it.titre + ' ' + it.chapeau) + ' ';
             const tagIds = tags.filter((t) => t.re.test(txt)).map((t) => t.id);
             const mc = motsMedia.filter((k) => txt.includes(norm(k)));
-            if (modeTags === 'tags' && !tagIds.length && !mc.length) { ignores++; continue; }
+            const principaux = tags.filter((t) => !t.sec && tagIds.includes(t.id));
+            if (modeTags === 'tags' && !principaux.length && !mc.length) { ignores++; continue; }
             // journalistes
             const jIds = [];
             if (creerJ && it.auteur) {
@@ -101,7 +106,7 @@
           nouveaux += recs.length;
         }
         total += nouveaux; faits++; maj();
-        ecrire(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) dans le flux → ${nouveaux} ajouté(s), ${ignores} sans tag, ${deja} déjà présent(s)`);
+        ecrire(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) dans le flux → ${nouveaux} ajouté(s), ${ignores} hors sujet, ${horsPresse} hors actualité, ${vieux} trop ancien(s), ${deja} déjà présent(s)`);
       };
       const file = aCollecter.slice();
       await Promise.all(Array.from({ length: Math.min(6, file.length) }, async () => { while (file.length && !stop) { const m = file.shift(); try { await traiter(m); } catch (e) { faits++; maj(); ecrire(`✖ ${m.Libelle} : ${e.message}`); } } }));
@@ -129,6 +134,14 @@
           out.textContent = `Diagnostic sur « ${m.Libelle} »\n${url}\n\n${diag.join('\n')}\n${res}\n\nMédias : ${D.medias.length} · avec flux : ${D.medias.filter((x) => x.Flux_RSS).length} · en pause : ${D.medias.filter((x) => x.Pause_collecte).length} · tags : ${D.tags.length} · mode : ${V.opt('correspondance', 'tags')}`;
           e.target.disabled = false;
         } }, 'Diagnostic'),
+        h('button', { class: 'fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async () => {
+          const med = Object.fromEntries(D.medias.map((m) => [m.id, m]));
+          const cand = D.articles.filter((a) => a.Source !== 'Manuel' && a.Source !== 'Import licence' && !list(a.Article_complet).length && !a.Commentaire && ((med[a.Media] && V.mediaExclu(med[a.Media])) || V.PAGES_PERMANENTES.test(a.Titre || '') || V.DOMAINES_EXCLUS.test(V.hote(a.Lien))));
+          if (!cand.length) return V.toast('Aucun article hors actualité à supprimer.', 'success');
+          if (!confirm(`Supprimer ${cand.length} article(s) hors actualité (fiches formation, pages institutionnelles, offres d’emploi…) ?\n\nExemples :\n- ${cand.slice(0, 5).map((a) => a.Titre).join('\n- ')}\n\nLes articles avec un PDF ou un commentaire sont conservés.`)) return;
+          for (let i = 0; i < cand.length; i += 500) await V.apply([['BulkRemoveRecord', 'Data_articles', cand.slice(i, i + 500).map((a) => a.id)]]);
+          log(`Nettoyage : ${cand.length} article(s) hors actualité supprimé(s)`); V.toast(`${cand.length} article(s) supprimé(s)`, 'success'); dessiner();
+        } }, 'Nettoyer les articles hors actualité'),
         h('p', { class: 'fr-mt-2w fr-mb-1w', id: 'vg-avance', style: 'font-weight:700', 'aria-live': 'polite' }, ''),
         h('pre', { class: 'vg-log', id: 'vg-sortie' }, '')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Médias et flux'),

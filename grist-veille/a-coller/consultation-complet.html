@@ -201,6 +201,16 @@ html,body{background:var(--background-alt-grey)}
     return { articles, medias, tags, journalistes, media: Object.fromEntries(medias.map((m) => [m.id, m])), tag: Object.fromEntries(tags.map((t) => [t.id, t])), journaliste: Object.fromEntries(journalistes.map((j) => [j.id, j])) };
   };
 
+  /* ---------- Filtres d'actualité (identiques au robot GitHub) ---------- */
+  V.DOMAINES_EXCLUS = /(^|\.)(gouv\.fr|bretagne\.bzh|europa\.eu|inrae\.fr|anses\.fr|agencebio\.org|franceagrimer\.fr|chambres-agriculture[\w-]*\.fr|chambre-agriculture[\w-]*\.fr|institut-agro[\w-]*\.fr|onisep\.fr|service-public\.fr|vie-publique\.fr|parcoursup\.fr|pole-emploi\.fr|francetravail\.fr|indeed\.\w+|welcometothejungle\.com)$/i;
+  V.PAGES_PERMANENTES = /^(btsa?|bac pro|bts|capa?|cs|certificat de sp[ée]cialisation|licence( pro)?|master|bp|brevet professionnel|bprea)\b|fiche m[ée]tier|offre d['’]emploi|\b(h\/f|f\/h|cdi|cdd)\b|\brecrute\b|\bstage\b|\balternance\b|conditions d['’]admission|mentions l[ée]gales|plan du site|charte graphique|nous contacter|qui sommes-nous/i;
+  V.TYPES_EXCLUS = ['institutionnel', 'institutionnel européen', 'enseignement & recherche'];
+  V.THEMES_SECONDAIRES = ['territoire breton'];
+  V.hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  V.siteDuFlux = (f) => (String(f || '').match(/site(?::|%3A)([\w./-]+)/i) || [])[1] || '';
+  V.mediaExclu = (m) => V.TYPES_EXCLUS.includes(String(m.Type_media || '').trim().toLowerCase()) || V.DOMAINES_EXCLUS.test(V.hote(m.URL)) || V.DOMAINES_EXCLUS.test(V.siteDuFlux(m.Flux_RSS).split('/')[0]);
+  V.fraicheur = (url, jours = 7) => { try { const u = new URL(url); if (u.hostname === 'news.google.com' && u.searchParams.has('q') && !/when:\d/.test(u.searchParams.get('q'))) { u.searchParams.set('q', u.searchParams.get('q') + ` when:${jours}d`); return u.toString(); } } catch (e) { /* adresse non standard */ } return url; };
+
   /* ---------- Flux RSS ---------- */
   /* Lecture d'une adresse : en direct, puis via plusieurs relais publics (le premier qui répond est mémorisé) */
   const X = (s) => String(s == null ? '' : s).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
@@ -248,7 +258,8 @@ html,body{background:var(--background-alt-grey)}
       const l = [...el.getElementsByTagName('link')].find((x) => !x.getAttribute('rel') || x.getAttribute('rel') === 'alternate');
       const lien = (l && (l.getAttribute('href') || l.textContent.trim())) || g(el, 'guid');
       const auteur = g(el, 'dc:creator', 'creator', 'author') .replace(/\(.*?\)|<.*?>|[\w.+-]+@[\w.-]+/g, '').trim();
-      return { titre: strip(g(el, 'title')), lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
+      const srcEl = el.getElementsByTagName('source')[0]; const source = srcEl ? srcEl.textContent.trim() : ''; let titre = strip(g(el, 'title')); if (source && titre.endsWith(' - ' + source)) titre = titre.slice(0, -(source.length + 3));
+      return { sourceUrl: srcEl ? srcEl.getAttribute('url') || '' : '', titre, lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
     }).filter((x) => x.titre);
   };
   /** Métadonnées d'une page web (titre, chapeau, date, auteur) */
