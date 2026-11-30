@@ -3,6 +3,10 @@
 const SERVER = (process.env.GRIST_SERVER || 'https://grist.numerique.gouv.fr').replace(/\/+$/, '');
 const DOC = process.env.GRIST_DOC_ID, KEY = process.env.GRIST_API_KEY;
 const MODE = process.env.COLLECTE_MODE || 'tags';
+const JOURS = Number(process.env.COLLECTE_JOURS || 7);                 // ancienneté maximale des articles
+const NETTOYAGE = /^(oui|1|true)$/i.test(process.env.COLLECTE_NETTOYAGE || '');
+const TYPES_EXCLUS = (process.env.COLLECTE_TYPES_EXCLUS ?? 'Institutionnel,Institutionnel européen,Enseignement & recherche').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+const THEMES_SECONDAIRES = (process.env.COLLECTE_THEMES_SECONDAIRES ?? 'Territoire breton').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 if (!DOC || !KEY) { console.error('GRIST_DOC_ID et GRIST_API_KEY sont obligatoires (secrets du dépôt).'); process.exit(1); }
 const BASE = `${SERVER}/api/docs/${encodeURIComponent(DOC)}`;
 const H = { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
@@ -34,7 +38,12 @@ function parseFlux(xml) {
   }).filter((x) => x.titre);
 }
 
+function fraicheur(url) {
+  try { const u = new URL(url); if (u.hostname === 'news.google.com' && u.searchParams.has('q') && !/when:\d/.test(u.searchParams.get('q'))) { u.searchParams.set('q', u.searchParams.get('q') + ` when:${JOURS}d`); return u.toString(); } } catch (e) { /* adresse non standard */ }
+  return url;
+}
 async function lire(url) {
+  url = fraicheur(url);
   const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 20000);
   try {
     const r = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (veille presse DRAAF Bretagne; +https://github.com)', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } });
@@ -45,30 +54,44 @@ async function lire(url) {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const [medias, tagsT, articles, journalistes] = await Promise.all(['Data_medias', 'Data_tags', 'Data_articles', 'Data_journaliste'].map(rows));
-const tags = tagsT.filter((t) => t.Libelle).map((t) => ({ id: t.id, lib: t.Libelle, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u') }));
+const tags = tagsT.filter((t) => t.Libelle).map((t) => ({ id: t.id, lib: t.Libelle, sec: THEMES_SECONDAIRES.includes(String(t.Theme || '').trim().toLowerCase()), re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u') }));
 const liens = new Set(articles.map((a) => a.Lien).filter(Boolean));
 const guids = new Set(articles.map((a) => a.Guid).filter(Boolean));
 const titres = new Set(articles.map((a) => norm(a.Titre) + '|' + a.Media));
 const jIdx = new Map(journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
-const aCollecter = medias.filter((m) => m.Flux_RSS && !m.Pause_collecte);
+const exclu = (m) => TYPES_EXCLUS.includes(String(m.Type_media || '').trim().toLowerCase());
+const aCollecter = medias.filter((m) => m.Flux_RSS && !m.Pause_collecte && !exclu(m));
+if (medias.some(exclu)) console.log(`${medias.filter(exclu).length} source(s) institutionnelle(s) ignorée(s) (Type_media : ${TYPES_EXCLUS.join(', ')}).`);
+if (NETTOYAGE) {
+  const ids = articles.filter((a) => a.Source === 'RSS' && !(a.Article_complet && a.Article_complet.length > 1) && !a.Commentaire).map((a) => a.id);
+  for (let i = 0; i < ids.length; i += 500) await apply([['BulkRemoveRecord', 'Data_articles', ids.slice(i, i + 500)]]);
+  console.log(`Nettoyage : ${ids.length} article(s) RSS sans PDF ni commentaire supprimé(s).`);
+  const gardes = new Set(ids); articles.splice(0, articles.length, ...articles.filter((a) => !gardes.has(a.id)));
+  liens.clear(); guids.clear(); titres.clear();
+  articles.forEach((a) => { if (a.Lien) liens.add(a.Lien); if (a.Guid) guids.add(a.Guid); titres.add(norm(a.Titre) + '|' + a.Media); });
+}
+const limite = Date.now() - JOURS * 86400000;
 console.log(`${aCollecter.length} média(s) à collecter, ${tags.length} tag(s), ${articles.length} article(s) déjà présents, mode « ${MODE} ».`);
 
 let total = 0, erreurs = 0;
 for (const m of aCollecter) {
   const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-  let lus = 0, ajout = 0, sansTag = 0, deja = 0;
+  let lus = 0, ajout = 0, sansTag = 0, deja = 0, vieux = 0;
   for (const url of String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u))) {
     let items;
     try { items = parseFlux(await lire(url)); } catch (e) { erreurs++; console.log(`✖ ${m.Libelle} : ${e.message}`); continue; }
     lus += items.length;
     const recs = [];
     for (const it of items) {
+      const dPub = new Date(it.date);
+      if (!isNaN(dPub) && dPub < limite) { vieux++; continue; }
       const cleTitre = norm(it.titre) + '|' + m.id;
       if ((it.lien && liens.has(it.lien)) || guids.has(it.guid) || titres.has(cleTitre)) { deja++; continue; }
       const txt = ' ' + norm(it.titre + ' ' + it.chapeau) + ' ';
       const tagIds = tags.filter((t) => t.re.test(txt)).map((t) => t.id);
       const mc = motsMedia.filter((k) => txt.includes(norm(k)));
-      if (MODE === 'tags' && !tagIds.length && !mc.length) { sansTag++; continue; }
+      const principaux = tags.filter((t) => !t.sec && tagIds.includes(t.id));
+      if (MODE === 'tags' && !principaux.length && !mc.length) { sansTag++; continue; }
       const jIds = [];
       for (const nom of (it.auteur || '').split(/,| et | and /).map((x) => x.trim()).filter((x) => x && x.length < 60)) {
         const k = norm(nom);
@@ -87,7 +110,7 @@ for (const m of aCollecter) {
     await pause(1500);
   }
   total += ajout;
-  console.log(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) → ${ajout} ajouté(s), ${sansTag} sans tag, ${deja} déjà présent(s)`);
+  console.log(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) → ${ajout} ajouté(s), ${sansTag} hors sujet, ${vieux} trop ancien(s), ${deja} déjà présent(s)`);
 }
 console.log(`\nTerminé : ${total} article(s) ajouté(s), ${erreurs} flux en erreur.`);
 if (process.env.GITHUB_STEP_SUMMARY) { const fs = await import('node:fs'); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Collecte veille presse\n\n${total} article(s) ajouté(s) dans Grist · ${aCollecter.length} média(s) · ${erreurs} flux en erreur\n`); }
