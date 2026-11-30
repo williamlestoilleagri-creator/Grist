@@ -189,6 +189,10 @@
   };
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
   V.strip = strip;
+  /** Retire « - Nom du média » en fin de titre */
+  V.nettoyerTitre = (t, media) => { t = String(t || '').trim(); for (const m of [media].flat().filter(Boolean)) { const suf = ' - ' + m; if (t.toLowerCase().endsWith(suf.toLowerCase())) return t.slice(0, -suf.length).trim(); } return t; };
+  /** Chapeau vide s'il ne fait que répéter le titre (cas de Google Actualités) */
+  V.nettoyerChapeau = (c, titre, media) => { c = String(c || '').trim(); const n = (x) => V.norm(x).replace(/[^a-z0-9]/g, ''); const base = n(V.nettoyerTitre(titre, media)); const nc = n(c); if (!nc || nc === base || (nc.startsWith(base) && nc.length - base.length < 60)) return ''; return c; };
   V.parseFlux = (xml) => {
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
     if (doc.querySelector('parsererror')) throw new Error('Contenu reçu non reconnu comme un flux RSS/Atom');
@@ -198,7 +202,7 @@
       const lien = (l && (l.getAttribute('href') || l.textContent.trim())) || g(el, 'guid');
       const auteur = g(el, 'dc:creator', 'creator', 'author') .replace(/\(.*?\)|<.*?>|[\w.+-]+@[\w.-]+/g, '').trim();
       const srcEl = el.getElementsByTagName('source')[0]; const source = srcEl ? srcEl.textContent.trim() : ''; let titre = strip(g(el, 'title')); if (source && titre.endsWith(' - ' + source)) titre = titre.slice(0, -(source.length + 3));
-      return { sourceUrl: srcEl ? srcEl.getAttribute('url') || '' : '', titre, lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
+      return { sourceUrl: srcEl ? srcEl.getAttribute('url') || '' : '', titre, lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: (() => { const c = strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500); return V.nettoyerChapeau(c, titre, source); })(), guid: g(el, 'guid', 'id') || lien, auteur };
     }).filter((x) => x.titre);
   };
   /** Métadonnées d'une page web (titre, chapeau, date, auteur) */

@@ -251,6 +251,10 @@ html,body{background:var(--background-alt-grey)}
   };
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
   V.strip = strip;
+  /** Retire « - Nom du média » en fin de titre */
+  V.nettoyerTitre = (t, media) => { t = String(t || '').trim(); for (const m of [media].flat().filter(Boolean)) { const suf = ' - ' + m; if (t.toLowerCase().endsWith(suf.toLowerCase())) return t.slice(0, -suf.length).trim(); } return t; };
+  /** Chapeau vide s'il ne fait que répéter le titre (cas de Google Actualités) */
+  V.nettoyerChapeau = (c, titre, media) => { c = String(c || '').trim(); const n = (x) => V.norm(x).replace(/[^a-z0-9]/g, ''); const base = n(V.nettoyerTitre(titre, media)); const nc = n(c); if (!nc || nc === base || (nc.startsWith(base) && nc.length - base.length < 60)) return ''; return c; };
   V.parseFlux = (xml) => {
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
     if (doc.querySelector('parsererror')) throw new Error('Contenu reçu non reconnu comme un flux RSS/Atom');
@@ -260,7 +264,7 @@ html,body{background:var(--background-alt-grey)}
       const lien = (l && (l.getAttribute('href') || l.textContent.trim())) || g(el, 'guid');
       const auteur = g(el, 'dc:creator', 'creator', 'author') .replace(/\(.*?\)|<.*?>|[\w.+-]+@[\w.-]+/g, '').trim();
       const srcEl = el.getElementsByTagName('source')[0]; const source = srcEl ? srcEl.textContent.trim() : ''; let titre = strip(g(el, 'title')); if (source && titre.endsWith(' - ' + source)) titre = titre.slice(0, -(source.length + 3));
-      return { sourceUrl: srcEl ? srcEl.getAttribute('url') || '' : '', titre, lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500), guid: g(el, 'guid', 'id') || lien, auteur };
+      return { sourceUrl: srcEl ? srcEl.getAttribute('url') || '' : '', titre, lien, date: g(el, 'pubDate', 'published', 'updated', 'dc:date'), chapeau: (() => { const c = strip(g(el, 'description', 'summary', 'content:encoded', 'content')).slice(0, 1500); return V.nettoyerChapeau(c, titre, source); })(), guid: g(el, 'guid', 'id') || lien, auteur };
     }).filter((x) => x.titre);
   };
   /** Métadonnées d'une page web (titre, chapeau, date, auteur) */
@@ -456,7 +460,8 @@ html,body{background:var(--background-alt-grey)}
               }
             }
             const d = new Date(it.date);
-            recs.push({ Date_publication: isNaN(d) ? V.now() : Math.floor(d / 1000), Media: m.id, Titre: it.titre, Chapeau: it.chapeau, Lien: it.lien, Guid: it.guid, Tags: L(tagIds), Journaliste: L(jIds), Statut_PDF: m.Premium ? 'À capturer' : 'Sans objet', Source: 'RSS', Mots_cles_detectes: [...tags.filter((t) => tagIds.includes(t.id)).map((t) => t.lib), ...mc].join(', ') });
+            const titrePropre = V.nettoyerTitre(it.titre, m.Libelle);
+            recs.push({ Date_publication: isNaN(d) ? V.now() : Math.floor(d / 1000), Media: m.id, Titre: titrePropre, Chapeau: V.nettoyerChapeau(it.chapeau, it.titre, m.Libelle), Lien: it.lien, Guid: it.guid, Tags: L(tagIds), Journaliste: L(jIds), Statut_PDF: m.Premium ? 'À capturer' : 'Sans objet', Source: 'RSS', Mots_cles_detectes: [...tags.filter((t) => tagIds.includes(t.id)).map((t) => t.lib), ...mc].join(', ') });
             if (it.lien) liens.add(it.lien); guids.add(it.guid);
           }
           for (let i = 0; i < recs.length; i += 100) {
@@ -498,7 +503,9 @@ html,body{background:var(--background-alt-grey)}
         h('button', { class: 'fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async () => {
           const med = Object.fromEntries(D.medias.map((m) => [m.id, m]));
           const cand = D.articles.filter((a) => a.Source !== 'Manuel' && a.Source !== 'Import licence' && !list(a.Article_complet).length && !a.Commentaire && ((med[a.Media] && V.mediaExclu(med[a.Media])) || V.PAGES_PERMANENTES.test(a.Titre || '') || V.DOMAINES_EXCLUS.test(V.hote(a.Lien))));
-          if (!cand.length) return V.toast('Aucun article hors actualité à supprimer.', 'success');
+          const rep = D.articles.filter((a) => !cand.includes(a)).map((a) => { const lib = med[a.Media]?.Libelle; const t = V.nettoyerTitre(a.Titre, lib); const c = V.nettoyerChapeau(a.Chapeau, a.Titre, lib); return t !== (a.Titre || '') || c !== (a.Chapeau || '') ? ['UpdateRecord', 'Data_articles', a.id, { Titre: t, Chapeau: c }] : null; }).filter(Boolean);
+          if (rep.length) { await V.apply(rep); V.toast(`${rep.length} titre(s)/chapeau(x) nettoyé(s)`, 'success'); }
+          if (!cand.length) { if (rep.length) dessiner(); return V.toast('Aucun article hors actualité à supprimer.', 'success'); }
           if (!confirm(`Supprimer ${cand.length} article(s) hors actualité (fiches formation, pages institutionnelles, offres d’emploi…) ?\n\nExemples :\n- ${cand.slice(0, 5).map((a) => a.Titre).join('\n- ')}\n\nLes articles avec un PDF ou un commentaire sont conservés.`)) return;
           for (let i = 0; i < cand.length; i += 500) await V.apply([['BulkRemoveRecord', 'Data_articles', cand.slice(i, i + 500).map((a) => a.id)]]);
           log(`Nettoyage : ${cand.length} article(s) hors actualité supprimé(s)`); V.toast(`${cand.length} article(s) supprimé(s)`, 'success'); dessiner();
