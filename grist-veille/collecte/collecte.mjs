@@ -109,7 +109,7 @@ for (const m of aCollecter) {
         jIds.push(jIdx.get(k));
       }
       const d = new Date(it.date);
-      recs.push({ Date_publication: isNaN(d) ? Math.floor(Date.now() / 1000) : Math.floor(d / 1000), Media: m.id, Titre: it.titre, Chapeau: it.chapeau, Lien: it.lien, Guid: it.guid, Tags: ['L', ...tagIds], Journaliste: ['L', ...jIds], Statut_PDF: m.Premium ? 'À capturer' : 'Sans objet', Source: 'RSS', Mots_cles_detectes: [...tags.filter((t) => tagIds.includes(t.id)).map((t) => t.lib), ...mc].join(', ') });
+      recs.push({ Date_publication: isNaN(d) ? Math.floor(Date.now() / 1000) : Math.floor(d / 1000), Media: m.id, Titre: it.titre, Chapeau: it.chapeau, Lien: it.lien, Guid: it.guid, Tags: ['L', ...tagIds], Journaliste: ['L', ...jIds], Statut_PDF: m.Premium ? 'Réservé abonnés' : 'Sans objet', Source: 'RSS', Mots_cles_detectes: [...tags.filter((t) => tagIds.includes(t.id)).map((t) => t.lib), ...mc].join(', ') });
       if (it.lien) liens.add(it.lien); guids.add(it.guid); titres.add(cleTitre);
     }
     for (let i = 0; i < recs.length; i += 100) {

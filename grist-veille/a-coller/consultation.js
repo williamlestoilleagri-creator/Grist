@@ -108,7 +108,7 @@
     Data_tags: [['Libelle', 'Text']],
     Data_journaliste: [['Prenom', 'Text'], ['Nom', 'Text'], ['Media', 'Ref:Data_medias'], ['Tel', 'Text'], ['Email', 'Text']],
     Data_articles: [['Date_publication', 'DateTime:Europe/Paris'], ['Media', 'Ref:Data_medias'], ['Titre', 'Text'], ['Chapeau', 'Text'], ['Journaliste', 'RefList:Data_journaliste'], ['Article_complet', 'Attachments'], ['Lien', 'Text'], ['Tags', 'RefList:Data_tags'], ['Commentaire', 'Text'],
-      ['Statut_PDF', 'Choice', 'À capturer / Disponible / Sans objet', ['À capturer', 'Disponible', 'Sans objet']], ['Source', 'Choice', 'Origine de la ligne', ['RSS', 'Manuel', 'Import licence']], ['Mots_cles_detectes', 'Text'], ['Capture_par', 'Text'], ['Capture_le', 'DateTime:Europe/Paris'], ['Guid', 'Text', 'Identifiant de l’article dans le flux (dédoublonnage)']],
+      ['Statut_PDF', 'Choice', 'Réservé abonnés / Demandé / Disponible / Sans objet', ['Réservé abonnés', 'Demandé', 'Disponible', 'Sans objet', 'À capturer']], ['Demande_par', 'Text', 'Agent qui a demandé le PDF'], ['Demande_le', 'DateTime:Europe/Paris', 'Date de la demande de PDF'], ['Source', 'Choice', 'Origine de la ligne', ['RSS', 'Manuel', 'Import licence']], ['Mots_cles_detectes', 'Text'], ['Capture_par', 'Text'], ['Capture_le', 'DateTime:Europe/Paris'], ['Guid', 'Text', 'Identifiant de l’article dans le flux (dédoublonnage)']],
   };
   const colInfo = ([id, type, desc, choices]) => Object.assign({ type, isFormula: false, label: id.replace(/_/g, ' ') }, desc ? { description: desc } : {}, choices ? { widgetOptions: JSON.stringify({ choices }) } : {});
   /** Compare la structure du document à celle attendue */
@@ -118,8 +118,18 @@
       if (!tables.includes(t)) { manque.push({ table: t, col: null }); continue; }
       const ex = await V.columns(t);
       cols.forEach((c) => { if (!ex.includes(c[0])) manque.push({ table: t, col: c }); });
+      for (const c of cols.filter((x) => x[3] && ex.includes(x[0]))) {
+        const wo = await V.optionsColonne(t, c[0]); const actuels = (wo.choices || []);
+        if (c[3].some((v) => !actuels.includes(v))) manque.push({ table: t, col: c, choix: [...new Set([...actuels, ...c[3]])], wo });
+      }
     }
     return manque;
+  };
+  V.optionsColonne = async (table, colId) => {
+    try {
+      if (V.mode === 'grist') { const tabs = await V.rows('_grist_Tables'); const t = tabs.find((x) => x.tableId === table); const c = (await V.rows('_grist_Tables_column')).find((x) => x.parentId === t.id && x.colId === colId); return JSON.parse(c.widgetOptions || '{}'); }
+      const c = (await (await rest(`/tables/${table}/columns`)).json()).columns.find((x) => x.id === colId); return JSON.parse(c?.fields?.widgetOptions || '{}');
+    } catch (e) { return {}; }
   };
   V.reparer = async (manque) => {
     const actions = [];
@@ -130,7 +140,8 @@
       if (t === 'Data_journaliste') cols.push({ id: 'Libelle', type: 'Any', isFormula: true, formula: '$Prenom + " " + $Nom' });
       actions.push(['AddTable', t, cols]);
     }
-    manque.filter((m) => m.col && !nouvelles.includes(m.table)).forEach((m) => actions.push(['AddColumn', m.table, m.col[0], colInfo(m.col)]));
+    manque.filter((m) => m.col && !m.choix && !nouvelles.includes(m.table)).forEach((m) => actions.push(['AddColumn', m.table, m.col[0], colInfo(m.col)]));
+    manque.filter((m) => m.choix).forEach((m) => actions.push(['ModifyColumn', m.table, m.col[0], { widgetOptions: JSON.stringify(Object.assign({}, m.wo, { choices: m.choix })) }]));
     return V.apply(actions);
   };
 
@@ -302,11 +313,22 @@
       a.Chapeau ? h('p', { class: 'vp-summary' }, a.Chapeau.length > 420 ? a.Chapeau.slice(0, 420) + '…' : a.Chapeau) : null,
       h('div', { class: 'vp-ctags' }, list(a.Tags).map((t) => D.tag[t] && h('button', { type: 'button', class: 'fr-tag fr-tag--sm', onclick: () => { if (!etat.tags.includes(t)) etat.tags.push(t); etat.page = 1; dessiner(); } }, D.tag[t].Libelle))),
       h('div', { class: 'vp-actions' },
-        pdfs.length ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-file-pdf-line fr-btn--icon-left', onclick: () => lirePDF(a, pdfs) }, pdfs.length > 1 ? `Lire les PDF (${pdfs.length})` : 'Lire le PDF') : statut === 'À capturer' ? h('span', { class: 'fr-badge fr-badge--sm fr-badge--warning' }, 'PDF à venir') : null,
+        pdfs.length ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-file-pdf-line fr-btn--icon-left', onclick: () => lirePDF(a, pdfs) }, pdfs.length > 1 ? `Lire les PDF (${pdfs.length})` : 'Lire le PDF')
+          : statut === 'Demandé' ? h('span', { class: 'fr-badge fr-badge--sm fr-badge--warning' }, `📩 PDF demandé${a.Demande_par ? ' par ' + a.Demande_par : ''} — en attente${m.Abonne_referent ? ' de ' + m.Abonne_referent : ''}`)
+          : (statut === 'Réservé abonnés' || statut === 'À capturer' || (m.Premium && statut !== 'Sans objet')) ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary', onclick: () => demander(a, m) }, '📩 Demander le PDF') : null,
         a.Lien ? h('a', { class: 'fr-link fr-icon-external-link-line fr-link--icon-right', href: a.Lien, target: '_blank', rel: 'noopener' }, m.Premium ? 'Sur le site (abonnés)' : 'Lire sur le site') : null,
         a.Lien ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-links-line', title: 'Copier le lien', onclick: () => { navigator.clipboard?.writeText(a.Lien); V.toast('Lien copié', 'success', 2000); } }, 'Copier le lien') : null));
   }
 
+  async function demander(a, m) {
+    let nom = V.local.get('moi', '');
+    if (!nom) { nom = (prompt('Votre nom (pour que l’abonné sache qui demande le PDF) :') || '').trim(); if (!nom) return; V.local.set('moi', nom); }
+    try {
+      await V.apply([['UpdateRecord', 'Data_articles', a.id, { Statut_PDF: 'Demandé', Demande_par: nom, Demande_le: V.now() }]]);
+      V.toast(`Demande envoyée${m.Abonne_referent ? ' à ' + m.Abonne_referent : ' à l’abonné du média'}. Le bouton « Lire le PDF » apparaîtra dès qu’il sera joint.`, 'success', 7000);
+      charger();
+    } catch (e) { V.toast('Demande impossible : vos droits sur le document ne permettent pas de modifier les articles. Demandez le rôle « Éditeur » au propriétaire du document. (' + e.message + ')', 'error', 12000); }
+  }
   async function lirePDF(a, ids) {
     const dlg = h('dialog', { class: 'vp-dialog', 'aria-label': 'Lecteur PDF' });
     const frame = h('iframe', { title: 'Article en PDF', class: 'vp-frame' });

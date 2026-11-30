@@ -76,11 +76,22 @@
       a.Chapeau ? h('p', { class: 'vp-summary' }, a.Chapeau.length > 420 ? a.Chapeau.slice(0, 420) + '…' : a.Chapeau) : null,
       h('div', { class: 'vp-ctags' }, list(a.Tags).map((t) => D.tag[t] && h('button', { type: 'button', class: 'fr-tag fr-tag--sm', onclick: () => { if (!etat.tags.includes(t)) etat.tags.push(t); etat.page = 1; dessiner(); } }, D.tag[t].Libelle))),
       h('div', { class: 'vp-actions' },
-        pdfs.length ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-file-pdf-line fr-btn--icon-left', onclick: () => lirePDF(a, pdfs) }, pdfs.length > 1 ? `Lire les PDF (${pdfs.length})` : 'Lire le PDF') : statut === 'À capturer' ? h('span', { class: 'fr-badge fr-badge--sm fr-badge--warning' }, 'PDF à venir') : null,
+        pdfs.length ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-file-pdf-line fr-btn--icon-left', onclick: () => lirePDF(a, pdfs) }, pdfs.length > 1 ? `Lire les PDF (${pdfs.length})` : 'Lire le PDF')
+          : statut === 'Demandé' ? h('span', { class: 'fr-badge fr-badge--sm fr-badge--warning' }, `📩 PDF demandé${a.Demande_par ? ' par ' + a.Demande_par : ''} — en attente${m.Abonne_referent ? ' de ' + m.Abonne_referent : ''}`)
+          : (statut === 'Réservé abonnés' || statut === 'À capturer' || (m.Premium && statut !== 'Sans objet')) ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary', onclick: () => demander(a, m) }, '📩 Demander le PDF') : null,
         a.Lien ? h('a', { class: 'fr-link fr-icon-external-link-line fr-link--icon-right', href: a.Lien, target: '_blank', rel: 'noopener' }, m.Premium ? 'Sur le site (abonnés)' : 'Lire sur le site') : null,
         a.Lien ? h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-links-line', title: 'Copier le lien', onclick: () => { navigator.clipboard?.writeText(a.Lien); V.toast('Lien copié', 'success', 2000); } }, 'Copier le lien') : null));
   }
 
+  async function demander(a, m) {
+    let nom = V.local.get('moi', '');
+    if (!nom) { nom = (prompt('Votre nom (pour que l’abonné sache qui demande le PDF) :') || '').trim(); if (!nom) return; V.local.set('moi', nom); }
+    try {
+      await V.apply([['UpdateRecord', 'Data_articles', a.id, { Statut_PDF: 'Demandé', Demande_par: nom, Demande_le: V.now() }]]);
+      V.toast(`Demande envoyée${m.Abonne_referent ? ' à ' + m.Abonne_referent : ' à l’abonné du média'}. Le bouton « Lire le PDF » apparaîtra dès qu’il sera joint.`, 'success', 7000);
+      charger();
+    } catch (e) { V.toast('Demande impossible : vos droits sur le document ne permettent pas de modifier les articles. Demandez le rôle « Éditeur » au propriétaire du document. (' + e.message + ')', 'error', 12000); }
+  }
   async function lirePDF(a, ids) {
     const dlg = h('dialog', { class: 'vp-dialog', 'aria-label': 'Lecteur PDF' });
     const frame = h('iframe', { title: 'Article en PDF', class: 'vp-frame' });

@@ -107,7 +107,7 @@
     Data_tags: [['Libelle', 'Text']],
     Data_journaliste: [['Prenom', 'Text'], ['Nom', 'Text'], ['Media', 'Ref:Data_medias'], ['Tel', 'Text'], ['Email', 'Text']],
     Data_articles: [['Date_publication', 'DateTime:Europe/Paris'], ['Media', 'Ref:Data_medias'], ['Titre', 'Text'], ['Chapeau', 'Text'], ['Journaliste', 'RefList:Data_journaliste'], ['Article_complet', 'Attachments'], ['Lien', 'Text'], ['Tags', 'RefList:Data_tags'], ['Commentaire', 'Text'],
-      ['Statut_PDF', 'Choice', 'À capturer / Disponible / Sans objet', ['À capturer', 'Disponible', 'Sans objet']], ['Source', 'Choice', 'Origine de la ligne', ['RSS', 'Manuel', 'Import licence']], ['Mots_cles_detectes', 'Text'], ['Capture_par', 'Text'], ['Capture_le', 'DateTime:Europe/Paris'], ['Guid', 'Text', 'Identifiant de l’article dans le flux (dédoublonnage)']],
+      ['Statut_PDF', 'Choice', 'Réservé abonnés / Demandé / Disponible / Sans objet', ['Réservé abonnés', 'Demandé', 'Disponible', 'Sans objet', 'À capturer']], ['Demande_par', 'Text', 'Agent qui a demandé le PDF'], ['Demande_le', 'DateTime:Europe/Paris', 'Date de la demande de PDF'], ['Source', 'Choice', 'Origine de la ligne', ['RSS', 'Manuel', 'Import licence']], ['Mots_cles_detectes', 'Text'], ['Capture_par', 'Text'], ['Capture_le', 'DateTime:Europe/Paris'], ['Guid', 'Text', 'Identifiant de l’article dans le flux (dédoublonnage)']],
   };
   const colInfo = ([id, type, desc, choices]) => Object.assign({ type, isFormula: false, label: id.replace(/_/g, ' ') }, desc ? { description: desc } : {}, choices ? { widgetOptions: JSON.stringify({ choices }) } : {});
   /** Compare la structure du document à celle attendue */
@@ -117,8 +117,18 @@
       if (!tables.includes(t)) { manque.push({ table: t, col: null }); continue; }
       const ex = await V.columns(t);
       cols.forEach((c) => { if (!ex.includes(c[0])) manque.push({ table: t, col: c }); });
+      for (const c of cols.filter((x) => x[3] && ex.includes(x[0]))) {
+        const wo = await V.optionsColonne(t, c[0]); const actuels = (wo.choices || []);
+        if (c[3].some((v) => !actuels.includes(v))) manque.push({ table: t, col: c, choix: [...new Set([...actuels, ...c[3]])], wo });
+      }
     }
     return manque;
+  };
+  V.optionsColonne = async (table, colId) => {
+    try {
+      if (V.mode === 'grist') { const tabs = await V.rows('_grist_Tables'); const t = tabs.find((x) => x.tableId === table); const c = (await V.rows('_grist_Tables_column')).find((x) => x.parentId === t.id && x.colId === colId); return JSON.parse(c.widgetOptions || '{}'); }
+      const c = (await (await rest(`/tables/${table}/columns`)).json()).columns.find((x) => x.id === colId); return JSON.parse(c?.fields?.widgetOptions || '{}');
+    } catch (e) { return {}; }
   };
   V.reparer = async (manque) => {
     const actions = [];
@@ -129,7 +139,8 @@
       if (t === 'Data_journaliste') cols.push({ id: 'Libelle', type: 'Any', isFormula: true, formula: '$Prenom + " " + $Nom' });
       actions.push(['AddTable', t, cols]);
     }
-    manque.filter((m) => m.col && !nouvelles.includes(m.table)).forEach((m) => actions.push(['AddColumn', m.table, m.col[0], colInfo(m.col)]));
+    manque.filter((m) => m.col && !m.choix && !nouvelles.includes(m.table)).forEach((m) => actions.push(['AddColumn', m.table, m.col[0], colInfo(m.col)]));
+    manque.filter((m) => m.choix).forEach((m) => actions.push(['ModifyColumn', m.table, m.col[0], { widgetOptions: JSON.stringify(Object.assign({}, m.wo, { choices: m.choix })) }]));
     return V.apply(actions);
   };
 

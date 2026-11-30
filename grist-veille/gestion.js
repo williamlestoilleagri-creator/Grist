@@ -10,7 +10,7 @@
   const moi = () => V.local.get('moi', '');
 
   async function recharger() { D = await V.charger(); }
-  const ONGLETS = [['bord', 'Tableau de bord'], ['flux', 'Trouver les flux'], ['collecte', 'Collecte RSS'], ['capture', 'Capture des PDF'], ['ajout', 'Ajout par lien'], ['import', 'Import sous licence'], ['reglages', 'Réglages & structure']];
+  const ONGLETS = [['bord', 'Tableau de bord'], ['flux', 'Trouver les flux'], ['collecte', 'Collecte RSS'], ['capture', 'Demandes de PDF'], ['ajout', 'Ajout par lien'], ['import', 'Import sous licence'], ['reglages', 'Réglages & structure']];
   async function dessiner() {
     try { await recharger(); } catch (e) { D = null; }
     app.innerHTML = '';
@@ -24,16 +24,16 @@
   /* ================= Tableau de bord ================= */
   function bord(z) {
     const a = D.articles; const sem = V.now() - 7 * 86400;
-    const aCap = a.filter((x) => x.Statut_PDF === 'À capturer');
+    const aCap = a.filter((x) => x.Statut_PDF === 'Demandé');
     const mesMedias = D.medias.filter((m) => moi() && norm(m.Abonne_referent).includes(norm(moi())));
     V.add(z, h('div', { class: 'vg-kpis' },
       kpi(a.length, 'articles'), kpi(a.filter((x) => (x.Date_publication || 0) >= sem).length, 'cette semaine'),
-      kpi(a.filter((x) => list(x.Article_complet).length).length, 'avec PDF'), kpi(aCap.length, 'PDF à capturer', aCap.length ? 'warn' : ''),
+      kpi(a.filter((x) => list(x.Article_complet).length).length, 'avec PDF'), kpi(aCap.length, 'PDF demandés', aCap.length ? 'warn' : ''),
       kpi(D.medias.filter((m) => m.Flux_RSS).length + '/' + D.medias.length, 'médias avec flux')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Ma part du travail'),
-        moi() ? h('p', {}, `Vous êtes « ${moi()} ». Médias dont vous êtes l’abonné référent : `, h('strong', {}, mesMedias.map((m) => m.Libelle).join(', ') || 'aucun'), '. ', h('br'), `${aCap.filter((x) => mesMedias.some((m) => m.id === x.Media)).length} PDF à capturer pour vous.`) : h('p', {}, 'Indiquez votre nom dans Réglages pour voir les captures qui vous reviennent.'),
-        h('div', { class: 'fr-btns-group fr-btns-group--inline-sm' }, h('button', { class: 'fr-btn fr-btn--sm', type: 'button', onclick: () => go('collecte') }, 'Lancer une collecte'), h('button', { class: 'fr-btn fr-btn--sm fr-btn--secondary', type: 'button', onclick: () => go('capture') }, 'Capturer les PDF'))),
-      h('div', { class: 'vg-panel' }, h('h2', {}, 'Par média'), table(['Média', 'Flux', 'Abonnés', 'Référent', 'Articles', 'À capturer', 'Dernier article'], D.medias.map((m) => { const am = a.filter((x) => x.Media === m.id); return [m.Libelle, m.Flux_RSS ? '✔' : '—', m.Premium ? '★' : '', m.Abonne_referent || '', am.length, am.filter((x) => x.Statut_PDF === 'À capturer').length, V.fmtDate(Math.max(0, ...am.map((x) => x.Date_publication || 0))) || '—']; }))),
+        moi() ? h('p', {}, `Vous êtes « ${moi()} ». Médias dont vous êtes l’abonné référent : `, h('strong', {}, mesMedias.map((m) => m.Libelle).join(', ') || 'aucun'), '. ', h('br'), `${aCap.filter((x) => mesMedias.some((m) => m.id === x.Media)).length} demande(s) de PDF en attente pour vous.`) : h('p', {}, 'Indiquez votre nom dans Réglages pour voir les captures qui vous reviennent.'),
+        h('div', { class: 'fr-btns-group fr-btns-group--inline-sm' }, h('button', { class: 'fr-btn fr-btn--sm', type: 'button', onclick: () => go('collecte') }, 'Lancer une collecte'), h('button', { class: 'fr-btn fr-btn--sm fr-btn--secondary', type: 'button', onclick: () => go('capture') }, 'Voir les demandes de PDF'))),
+      h('div', { class: 'vg-panel' }, h('h2', {}, 'Par média'), table(['Média', 'Flux', 'Abonnés', 'Référent', 'Articles', 'PDF demandés', 'Dernier article'], D.medias.map((m) => { const am = a.filter((x) => x.Media === m.id); return [m.Libelle, m.Flux_RSS ? '✔' : '—', m.Premium ? '★' : '', m.Abonne_referent || '', am.length, am.filter((x) => x.Statut_PDF === 'Demandé').length, V.fmtDate(Math.max(0, ...am.map((x) => x.Date_publication || 0))) || '—']; }))),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Journal'), h('pre', { class: 'vg-log' }, journal.slice(0, 40).join('\n') || 'Rien pour le moment.')));
   }
   const kpi = (v, l, c = '') => h('div', { class: 'vg-kpi ' + c }, h('b', {}, v), l);
@@ -174,7 +174,7 @@
             }
             const d = new Date(it.date);
             const titrePropre = V.nettoyerTitre(it.titre, m.Libelle);
-            recs.push({ Date_publication: isNaN(d) ? V.now() : Math.floor(d / 1000), Media: m.id, Titre: titrePropre, Chapeau: V.nettoyerChapeau(it.chapeau, it.titre, m.Libelle), Lien: it.lien, Guid: it.guid, Tags: L(tagIds), Journaliste: L(jIds), Statut_PDF: m.Premium ? 'À capturer' : 'Sans objet', Source: 'RSS', Mots_cles_detectes: [...tags.filter((t) => tagIds.includes(t.id)).map((t) => t.lib), ...mc].join(', ') });
+            recs.push({ Date_publication: isNaN(d) ? V.now() : Math.floor(d / 1000), Media: m.id, Titre: titrePropre, Chapeau: V.nettoyerChapeau(it.chapeau, it.titre, m.Libelle), Lien: it.lien, Guid: it.guid, Tags: L(tagIds), Journaliste: L(jIds), Statut_PDF: m.Premium ? 'Réservé abonnés' : 'Sans objet', Source: 'RSS', Mots_cles_detectes: [...tags.filter((t) => tagIds.includes(t.id)).map((t) => t.lib), ...mc].join(', ') });
             if (it.lien) liens.add(it.lien); guids.add(it.guid);
           }
           for (let i = 0; i < recs.length; i += 100) {
@@ -240,15 +240,21 @@
   function capture(z) {
     const filtreMoi = V.local.get('captureMoi', !!moi());
     const mes = new Set(D.medias.filter((m) => moi() && norm(m.Abonne_referent).includes(norm(moi()))).map((m) => m.id));
-    const arr = D.articles.filter((a) => a.Statut_PDF === 'À capturer' && (!filtreMoi || mes.has(a.Media))).sort((a, b) => (b.Date_publication || 0) - (a.Date_publication || 0));
-    V.add(z, 
-      h('div', { class: 'fr-callout fr-mb-2w' }, h('h2', { class: 'fr-callout__title fr-h6' }, 'À quoi sert cette page ?'),
-        h('p', { class: 'fr-callout__text fr-text--sm' }, 'Les articles ci-dessous viennent de médias payants. Vos collègues sans abonnement n’en voient que le titre. Vous, qui êtes abonné, pouvez mettre l’article complet à leur disposition en PDF :'),
-        h('ol', { class: 'fr-text--sm' }, h('li', {}, h('strong', {}, '① Ouvrir l’article sur le site'), ' : il s’affiche en entier car vous êtes connecté avec votre abonnement.'), h('li', {}, 'Dans cet onglet, faites ', h('strong', {}, 'Ctrl + P'), ', choisissez la destination ', h('strong', {}, '« Enregistrer au format PDF »'), ' puis Enregistrer (le fichier arrive dans vos Téléchargements).'), h('li', {}, h('strong', {}, '② Joindre le PDF'), ' : choisissez ce fichier. C’est fini — l’article passe en « PDF disponible » pour tout le monde.')),
-        h('p', { class: 'fr-text--sm fr-mb-0' }, 'Rien d’intéressant ? « Pas besoin de PDF » le retire de cette liste, « Hors sujet » le supprime de la veille.')),
+    const garde = (a) => !filtreMoi || mes.has(a.Media);
+    const demandes = D.articles.filter((a) => a.Statut_PDF === 'Demandé' && garde(a)).sort((x, y) => (x.Demande_le || 0) - (y.Demande_le || 0));
+    const autres = D.articles.filter((a) => ['Réservé abonnés', 'À capturer'].includes(a.Statut_PDF) && !list(a.Article_complet).length && garde(a)).sort((x, y) => (y.Date_publication || 0) - (x.Date_publication || 0));
+    V.add(z,
+      h('div', { class: 'fr-callout fr-mb-2w' }, h('h2', { class: 'fr-callout__title fr-h6' }, 'Comment ça marche ?'),
+        h('ol', { class: 'fr-text--sm fr-mb-0' },
+          h('li', {}, 'Un collègue sans abonnement lit la veille (page ', h('strong', {}, 'Veille presse'), ') et clique sur ', h('strong', {}, '📩 Demander le PDF'), ' sous un article réservé aux abonnés.'),
+          h('li', {}, 'La demande arrive ', h('strong', {}, 'ici'), ', chez l’abonné du média.'),
+          h('li', {}, 'L’abonné clique ', h('strong', {}, '① Ouvrir l’article'), ', fait ', h('strong', {}, 'Ctrl + P → Enregistrer au format PDF'), ', puis ', h('strong', {}, '② Joindre le PDF'), '.'),
+          h('li', {}, 'Le collègue voit apparaître ', h('strong', {}, 'Lire le PDF'), ' sur l’article.'))),
       h('div', { class: 'fr-toggle fr-mb-2w' }, h('input', { type: 'checkbox', class: 'fr-toggle__input', id: 'vg-moi', checked: filtreMoi, onchange: (e) => { V.local.set('captureMoi', e.target.checked); dessiner(); } }), h('label', { class: 'fr-toggle__label', for: 'vg-moi' }, moi() ? `Seulement mes médias (${moi()})` : 'Seulement mes médias (renseignez votre nom dans Réglages)')),
-      h('p', { class: 'vp-counter' }, `${arr.length} article(s) à capturer`),
-      arr.length ? arr.slice(0, 100).map(ligneCapture) : h('div', { class: 'vp-empty' }, 'Rien à capturer. 🎉'));
+      h('h2', { class: 'fr-h5' }, `📩 Demandes en attente (${demandes.length})`),
+      demandes.length ? demandes.map(ligneCapture) : h('div', { class: 'vp-empty' }, 'Aucune demande de PDF en attente. 🎉'),
+      autres.length ? h('details', { class: 'fr-mt-3w' }, h('summary', { style: 'cursor:pointer;font-weight:700' }, `Anticiper : autres articles réservés aux abonnés (${autres.length})`),
+        h('p', { class: 'vg-small' }, 'Facultatif : vous pouvez joindre le PDF d’un article intéressant avant même qu’il soit demandé.'), autres.slice(0, 60).map(ligneCapture)) : null);
   }
   function ligneCapture(a) {
     const m = D.media[a.Media] || {};
@@ -257,12 +263,13 @@
     const ligne = h('div', { class: 'vg-panel', style: 'padding:1rem;margin-bottom:.75rem' },
       h('strong', { style: 'display:block;font-size:1rem' }, V.nettoyerTitre(a.Titre, m.Libelle)),
       h('div', { class: 'vg-small fr-mb-1w' }, `${m.Libelle || ''} · ${V.fmtDT(a.Date_publication)}${a.Mots_cles_detectes ? ' · tags : ' + a.Mots_cles_detectes : ''}`),
+      a.Statut_PDF === 'Demandé' ? h('p', { class: 'fr-badge fr-badge--sm fr-badge--warning fr-mb-1w' }, `Demandé par ${a.Demande_par || 'un collègue'}${a.Demande_le ? ' le ' + V.fmtDT(a.Demande_le) : ''}`) : null,
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:.5rem;align-items:center' },
         h('button', { class: 'fr-btn fr-btn--sm fr-btn--secondary', type: 'button', disabled: !a.Lien, onclick: () => window.open(a.Lien, '_blank', 'noopener') }, etape('1'), 'Ouvrir l’article sur le site'),
         h('span', { class: 'vg-small' }, '→ Ctrl + P → « Enregistrer au format PDF » →'),
         h('button', { class: 'fr-btn fr-btn--sm', type: 'button', onclick: () => inp.click() }, etape('2'), 'Joindre le PDF'),
         h('span', { style: 'flex:1' }),
-        h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline', type: 'button', title: 'Retire l’article de la liste « à capturer » (il reste dans la veille, sans PDF)', onclick: async () => { await V.apply([['UpdateRecord', 'Data_articles', a.id, { Statut_PDF: 'Sans objet' }]]); log(`« ${a.Titre} » : pas de PDF`); dessiner(); } }, 'Pas besoin de PDF'),
+        h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline', type: 'button', title: 'Clôt la demande sans PDF (l’article reste dans la veille)', onclick: async () => { await V.apply([['UpdateRecord', 'Data_articles', a.id, { Statut_PDF: 'Sans objet' }]]); log(`« ${a.Titre} » : pas de PDF`); dessiner(); } }, 'Pas besoin de PDF'),
         h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary-no-outline', type: 'button', title: 'Supprime l’article de la veille (hors sujet)', onclick: async () => { if (!confirm('Supprimer cet article de la veille (hors sujet) ?')) return; await V.apply([['RemoveRecord', 'Data_articles', a.id]]); log(`« ${a.Titre} » : supprimé (hors sujet)`); dessiner(); } }, 'Hors sujet : supprimer')),
       inp);
     // On peut aussi glisser le fichier PDF n'importe où sur la carte
@@ -300,7 +307,7 @@
           try {
             const ids = f.pdf.files.length ? await V.upload([...f.pdf.files]) : [];
             const med = D.media[f.media.value];
-            await V.apply([['AddRecord', 'Data_articles', null, { Titre: f.titre.value.trim(), Chapeau: f.chapeau.value, Lien: url.value.trim(), Date_publication: Math.floor(new Date(f.date.value + 'T08:00') / 1000), Media: Number(f.media.value) || 0, Tags: L([...tagSel]), Article_complet: L(ids), Statut_PDF: ids.length ? 'Disponible' : med?.Premium ? 'À capturer' : 'Sans objet', Source: 'Manuel', Capture_par: ids.length ? moi() : '', Capture_le: ids.length ? V.now() : null, Guid: url.value.trim() }]]);
+            await V.apply([['AddRecord', 'Data_articles', null, { Titre: f.titre.value.trim(), Chapeau: f.chapeau.value, Lien: url.value.trim(), Date_publication: Math.floor(new Date(f.date.value + 'T08:00') / 1000), Media: Number(f.media.value) || 0, Tags: L([...tagSel]), Article_complet: L(ids), Statut_PDF: ids.length ? 'Disponible' : med?.Premium ? 'Réservé abonnés' : 'Sans objet', Source: 'Manuel', Capture_par: ids.length ? moi() : '', Capture_le: ids.length ? V.now() : null, Guid: url.value.trim() }]]);
             log(`Ajout manuel : « ${f.titre.value.trim()} »`); V.toast('Article ajouté', 'success'); url.value = ''; form.innerHTML = '';
           } catch (e) { V.toast(e.message, 'error', 9000); }
         } }, 'Ajouter l’article'));
