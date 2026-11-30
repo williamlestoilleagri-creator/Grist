@@ -218,8 +218,15 @@
       h('li', {}, h('button', { type: 'button', class: 'fr-btn fr-icon-settings-5-line', onclick: () => S.settingsModal() }, 'Paramètres')),
       root ? h('li', {}, h('a', { class: 'fr-btn fr-icon-layout-grid-line', href: root + 'index.html' }, 'Applications')) : null,
     );
-    const nav = (cfg.nav || []).length ? h('nav', { class: 'fr-nav', id: 'navigation', role: 'navigation', 'aria-label': 'Menu principal' },
-      h('ul', { class: 'fr-nav__list' }, cfg.nav.map((n) => h('li', { class: 'fr-nav__item' }, h('a', { class: 'fr-nav__link', href: '#/' + n.id, dataset: { route: n.id } }, n.label))))) : null;
+    const r0 = root || './';
+    const ici = cfg.id || (location.pathname.match(/\/([^/]+)\/(index\.html)?$/) || [])[1];
+    const menuApps = h('li', { class: 'fr-nav__item' },
+      h('button', { class: 'fr-nav__btn', 'aria-expanded': 'false', 'aria-controls': 'menu-suite', type: 'button' }, 'Toutes les applications'),
+      h('div', { class: 'fr-collapse fr-menu', id: 'menu-suite' }, h('ul', { class: 'fr-menu__list' },
+        h('li', {}, h('a', { class: 'fr-nav__link', href: r0 + 'index.html', 'aria-current': ici === 'suite' || !ici || cfg.home === './index.html' ? 'page' : null }, '🏠 Portail de la suite')),
+        S.APPS.map((a) => h('li', {}, h('a', { class: 'fr-nav__link', href: r0 + a.id + '/index.html', 'aria-current': ici === a.id ? 'page' : null }, a.titre))))));
+    const nav = h('nav', { class: 'fr-nav', id: 'navigation', role: 'navigation', 'aria-label': 'Menu principal' },
+      h('ul', { class: 'fr-nav__list' }, (cfg.nav || []).map((n) => h('li', { class: 'fr-nav__item' }, h('a', { class: 'fr-nav__link', href: '#/' + n.id, dataset: { route: n.id } }, n.label))), menuApps));
     return h('header', { role: 'banner', class: 'fr-header' },
       h('div', { class: 'fr-header__body' }, h('div', { class: 'fr-container' }, h('div', { class: 'fr-header__body-row' },
         h('div', { class: 'fr-header__brand fr-enlarge-link' },
