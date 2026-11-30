@@ -11,7 +11,7 @@
 
   /* ---------- Utilitaires ---------- */
   V.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  V.norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  V.norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019\u2018\u00b4`]/g, "'").replace(/\u0153/g, 'oe');
   V.list = (v) => (Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v) : v == null || v === '' ? [] : [v]);
   V.L = (arr) => ['L', ...arr];
   V.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
