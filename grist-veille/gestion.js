@@ -52,7 +52,7 @@
       const creerJ = V.opt('journalistes', true);
       const liens = new Set(D.articles.map((a) => a.Lien).filter(Boolean));
       const guids = new Set(D.articles.map((a) => a.Guid).filter(Boolean));
-      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
+      const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
       const jIdx = new Map(D.journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
       let total = 0;
       for (const m of D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte)) {
