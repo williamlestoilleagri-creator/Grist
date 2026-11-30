@@ -55,7 +55,7 @@
       const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
       const jIdx = new Map(D.journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
       let total = 0;
-      for (const m of D.medias.filter((x) => x.Flux_RSS && x.Actif_collecte !== false)) {
+      for (const m of D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte)) {
         const flux = String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u));
         const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
         let nouveaux = 0, ignores = 0;
@@ -108,7 +108,7 @@
         h('pre', { class: 'vg-log fr-mt-2w', id: 'vg-sortie' }, '')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Médias et flux'),
         h('p', { class: 'vg-small' }, 'Les flux se renseignent directement dans la table Data_medias. Le bouton « Tester » lit le flux sans rien enregistrer.'),
-        table(['Média', 'Flux RSS', 'Mots-clés', 'Abonnés', 'Collecte', ''], D.medias.map((m) => [m.Libelle, h('span', { style: 'word-break:break-all;font-size:.75rem' }, m.Flux_RSS || '—'), m.Mots_cles || '', m.Premium ? '★' : '', m.Actif_collecte === false ? 'suspendue' : 'active',
+        table(['Média', 'Flux RSS', 'Mots-clés', 'Abonnés', 'Collecte', ''], D.medias.map((m) => [m.Libelle, h('span', { style: 'word-break:break-all;font-size:.75rem' }, m.Flux_RSS || '—'), m.Mots_cles || '', m.Premium ? '★' : '', m.Pause_collecte ? 'suspendue' : 'active',
           m.Flux_RSS ? h('button', { class: 'fr-btn fr-btn--sm fr-btn--tertiary', type: 'button', onclick: async () => { try { const it = V.parseFlux(await V.fetchTexte(String(m.Flux_RSS).split(/\s+/)[0])); V.toast(`${m.Libelle} : ${it.length} article(s) dans le flux. Dernier : « ${it[0]?.titre || '—'} »`, 'success', 8000); } catch (e) { V.toast(`${m.Libelle} : ${e.message}`, 'error', 9000); } } }, 'Tester') : '']))),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Trouver le flux RSS d’un média'),
         h('ul', {}, h('li', {}, 'Cherchez « RSS » en bas de la page d’accueil du site, ou essayez /rss, /feed, /rss.xml après l’adresse du site.'), h('li', {}, 'Dans le code source de la page (Ctrl+U), cherchez « application/rss+xml ».'), h('li', {}, 'À défaut, une recherche Google Actualités limitée au site fonctionne comme un flux :'),
