@@ -150,6 +150,8 @@
     { nom: 'rss2json', url: (u) => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u), json: true },
     { nom: 'corsproxy', url: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
   ];
+  const morts = new Set();
+  V.resetRelais = () => morts.clear();
   V.fetchTexte = async (url, { diag } = {}) => {
     const perso = V.opt('proxy', '');
     const liste = (perso && !/corsproxy\.io/.test(perso) ? [{ nom: 'relais personnalisé', url: (u) => perso.replace('{url}', encodeURIComponent(u)) }] : []).concat(V.RELAIS);
@@ -157,8 +159,9 @@
     liste.sort((x, y) => (y.nom === pref) - (x.nom === pref));
     const echecs = [];
     for (const r of liste) {
+      if (morts.has(r.nom)) continue;
       try {
-        const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
+        const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), r.nom === 'direct' ? 6000 : 9000);
         const rep = await fetch(r.url(url), { signal: ctrl.signal }); clearTimeout(to);
         if (!rep.ok) throw new Error('HTTP ' + rep.status);
         let txt = await rep.text();
@@ -170,7 +173,7 @@
         if (r.nom !== 'direct') V.local.set('relais', r.nom);
         if (diag) diag.push(`✔ ${r.nom}`);
         return txt;
-      } catch (e) { echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
+      } catch (e) { const reseau = e.name === 'AbortError' || e.message === 'Failed to fetch' || /HTTP (401|403|429|5\d\d)/.test(e.message); if (reseau && r.nom !== 'direct') morts.add(r.nom); echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
     }
     throw new Error('lecture impossible — ' + echecs.join(' · '));
   };

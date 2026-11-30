@@ -41,7 +41,7 @@
   const table = (head, rows) => h('div', { class: 'fr-table' }, h('table', {}, h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))), h('tbody', {}, rows.length ? rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, c ?? ''))) ) : h('tr', {}, h('td', { colspan: head.length }, 'Aucune ligne.')))));
 
   /* ================= Collecte RSS ================= */
-  let enCours = false;
+  let enCours = false, stop = false;
   async function collecter({ silencieux } = {}) {
     if (enCours) return; enCours = true;
     const sortie = document.getElementById('vg-sortie');
@@ -60,7 +60,12 @@
       if (!aCollecter.length) ecrire(`⚠ Aucun média à collecter : ${D.medias.length} média(s) dans Data_medias, aucun avec un Flux_RSS renseigné et Pause_collecte décochée.`);
       if (!tags.length) ecrire('⚠ Aucun tag dans Data_tags : en mode « articles avec un tag », rien ne sera retenu.');
       ecrire(`Collecte de ${aCollecter.length} média(s)…`);
-      for (const m of aCollecter) {
+      let faits = 0; stop = false; V.resetRelais();
+      const avance = document.getElementById('vg-avance');
+      const maj = () => { if (avance) avance.textContent = `⏳ ${faits}/${aCollecter.length} média(s) traité(s) · ${total} article(s) ajouté(s)` + (stop ? ' · arrêt demandé…' : ''); };
+      maj();
+      const traiter = async (m) => {
+        if (stop) return;
         const flux = String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u));
         const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
         let nouveaux = 0, ignores = 0, lus = 0, deja = 0;
@@ -95,9 +100,12 @@
           }
           nouveaux += recs.length;
         }
-        total += nouveaux;
+        total += nouveaux; faits++; maj();
         ecrire(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) dans le flux → ${nouveaux} ajouté(s), ${ignores} sans tag, ${deja} déjà présent(s)`);
-      }
+      };
+      const file = aCollecter.slice();
+      await Promise.all(Array.from({ length: Math.min(6, file.length) }, async () => { while (file.length && !stop) { const m = file.shift(); try { await traiter(m); } catch (e) { faits++; maj(); ecrire(`✖ ${m.Libelle} : ${e.message}`); } } }));
+      if (avance) avance.textContent = `${stop ? '⏹ Collecte arrêtée' : '✔ Collecte terminée'} : ${faits}/${aCollecter.length} média(s), ${total} article(s) ajouté(s).`;
       V.setOpt('derniereCollecte', V.now());
       log(`Collecte terminée : ${total} article(s) ajouté(s)`);
       if (!silencieux || total) V.toast(`Collecte terminée : ${total} nouvel(s) article(s)`, total ? 'success' : 'info');
@@ -109,8 +117,10 @@
     V.add(z, 
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Collecte automatique des flux RSS'),
         h('p', {}, 'Le widget lit le flux RSS de chaque média (colonne « Flux RSS » de Data_medias), garde les articles qui contiennent un de vos ', h('strong', {}, 'tags'), ' (Data_tags) ou un mot-clé propre au média, et crée les lignes dans Data_articles. Pour un média « Premium », l’article est marqué « À capturer » : l’abonné référent n’a plus qu’à déposer le PDF.'),
+        h('div', { class: 'fr-alert fr-alert--info fr-alert--sm fr-mb-2w' }, h('p', {}, h('strong', {}, 'Collecte automatique côté serveur : '), 'un robot GitHub lit les flux toutes les heures et écrit les articles directement dans ce document, même quand personne n’est connecté. ', h('a', { href: 'https://github.com/williamlestoilleagri-creator/Grist/actions/workflows/veille-collecte.yml', target: '_blank', rel: 'noopener' }, 'Suivre ou lancer le robot'), '. Le bouton ci-dessous lance la collecte depuis votre navigateur : sur le réseau de l’État, les relais publics sont souvent bloqués.')),
         h('p', { class: 'vg-small' }, `Dernière collecte : ${der ? V.fmtDT(der) : 'jamais'} · Collecte automatique : ${V.opt('intervalle', 0) ? 'toutes les ' + V.opt('intervalle', 0) + ' min tant que ce widget est ouvert' : 'désactivée (voir Réglages)'} · Filtrage : ${V.opt('correspondance', 'tags') === 'tags' ? 'uniquement les articles avec un tag' : 'tous les articles'}`),
-        h('button', { class: 'fr-btn fr-icon-refresh-line fr-btn--icon-left', type: 'button', onclick: async (e) => { e.target.disabled = true; await collecter(); e.target.disabled = false; } }, 'Lancer la collecte maintenant'),
+        h('button', { class: 'fr-btn fr-icon-refresh-line fr-btn--icon-left', type: 'button', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; const st = document.getElementById('vg-stop'); st.hidden = false; await collecter(); b.disabled = false; st.hidden = true; } }, 'Lancer la collecte maintenant'),
+        h('button', { class: 'fr-btn fr-btn--tertiary fr-icon-close-line fr-btn--icon-left fr-ml-1w', id: 'vg-stop', type: 'button', hidden: true, onclick: () => { stop = true; V.toast('Arrêt après les médias en cours…', 'info'); } }, 'Arrêter'),
         h('button', { class: 'fr-btn fr-btn--secondary fr-icon-search-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async (e) => {
           e.target.disabled = true; const out = document.getElementById('vg-sortie'); out.textContent = 'Diagnostic en cours…';
           const m = D.medias.find((x) => x.Flux_RSS); if (!m) { out.textContent = 'Aucun média n’a de Flux_RSS renseigné.'; e.target.disabled = false; return; }
@@ -119,7 +129,8 @@
           out.textContent = `Diagnostic sur « ${m.Libelle} »\n${url}\n\n${diag.join('\n')}\n${res}\n\nMédias : ${D.medias.length} · avec flux : ${D.medias.filter((x) => x.Flux_RSS).length} · en pause : ${D.medias.filter((x) => x.Pause_collecte).length} · tags : ${D.tags.length} · mode : ${V.opt('correspondance', 'tags')}`;
           e.target.disabled = false;
         } }, 'Diagnostic'),
-        h('pre', { class: 'vg-log fr-mt-2w', id: 'vg-sortie' }, '')),
+        h('p', { class: 'fr-mt-2w fr-mb-1w', id: 'vg-avance', style: 'font-weight:700', 'aria-live': 'polite' }, ''),
+        h('pre', { class: 'vg-log', id: 'vg-sortie' }, '')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Médias et flux'),
         h('p', { class: 'vg-small' }, 'Les flux se renseignent directement dans la table Data_medias. Le bouton « Tester » lit le flux sans rien enregistrer.'),
         table(['Média', 'Flux RSS', 'Mots-clés', 'Abonnés', 'Collecte', ''], D.medias.map((m) => [m.Libelle, h('span', { style: 'word-break:break-all;font-size:.75rem' }, m.Flux_RSS || '—'), m.Mots_cles || '', m.Premium ? '★' : '', m.Pause_collecte ? 'suspendue' : 'active',
