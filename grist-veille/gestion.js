@@ -269,7 +269,7 @@
               h('button', { class: 'fr-btn', type: 'button', onclick: async () => { try { await V.reparer(m); V.toast('Structure complétée', 'success'); dessiner(); } catch (e) { V.toast(e.message, 'error', 9000); } } }, 'Créer les éléments manquants'));
           } catch (e) { struct.textContent = 'Erreur : ' + e.message; }
         } }, 'Vérifier la structure'), struct),
-      h('div', { class: 'vg-panel' }, h('h2', {}, 'Sécurité'), h('p', { class: 'vg-small' }, 'Les colonnes Login et Mot_de_passe de Data_medias exposent les identifiants des abonnés à toute personne ayant accès au document : supprimez-les (clic droit sur la colonne → Supprimer) et laissez chaque abonné se connecter avec son propre navigateur.')));
+      D && D.medias.some((m) => 'Mot_de_passe' in m || 'Login' in m) && h('div', { class: 'vg-panel' }, h('h2', {}, 'Sécurité'), h('p', { class: 'vg-small' }, 'Les colonnes Login et Mot_de_passe de Data_medias exposent les identifiants des abonnés à toute personne ayant accès au document : supprimez-les (clic droit sur la colonne → Supprimer) et laissez chaque abonné se connecter avec son propre navigateur.')));
   }
 
   /* ================= Planification ================= */
