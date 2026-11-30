@@ -141,13 +141,38 @@
   };
 
   /* ---------- Flux RSS ---------- */
-  V.fetchTexte = async (url) => {
-    const proxy = V.opt('proxy', 'https://corsproxy.io/?url={url}');
-    try { const r = await fetch(url); if (r.ok) return await r.text(); throw new Error('HTTP ' + r.status); }
-    catch (e) {
-      if (!proxy) throw new Error('Le site refuse la lecture directe (CORS) et aucun proxy n’est configuré');
-      const r = await fetch(proxy.replace('{url}', encodeURIComponent(url))); if (!r.ok) throw new Error('Proxy : HTTP ' + r.status); return r.text();
+  /* Lecture d'une adresse : en direct, puis via plusieurs relais publics (le premier qui répond est mémorisé) */
+  const X = (s) => String(s == null ? '' : s).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+  V.RELAIS = [
+    { nom: 'direct', url: (u) => u },
+    { nom: 'allorigins', url: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
+    { nom: 'codetabs', url: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
+    { nom: 'rss2json', url: (u) => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u), json: true },
+    { nom: 'corsproxy', url: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
+  ];
+  V.fetchTexte = async (url, { diag } = {}) => {
+    const perso = V.opt('proxy', '');
+    const liste = (perso && !/corsproxy\.io/.test(perso) ? [{ nom: 'relais personnalisé', url: (u) => perso.replace('{url}', encodeURIComponent(u)) }] : []).concat(V.RELAIS);
+    const pref = V.local.get('relais', '');
+    liste.sort((x, y) => (y.nom === pref) - (x.nom === pref));
+    const echecs = [];
+    for (const r of liste) {
+      try {
+        const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
+        const rep = await fetch(r.url(url), { signal: ctrl.signal }); clearTimeout(to);
+        if (!rep.ok) throw new Error('HTTP ' + rep.status);
+        let txt = await rep.text();
+        if (r.json) {
+          const j = JSON.parse(txt); if (j.status !== 'ok') throw new Error(j.message || 'réponse invalide');
+          txt = '<rss><channel>' + (j.items || []).map((i) => `<item><title>${X(i.title)}</title><link>${X(i.link)}</link><guid>${X(i.guid || i.link)}</guid><pubDate>${X(i.pubDate)}</pubDate><author>${X(i.author)}</author><description>${X(i.description)}</description></item>`).join('') + '</channel></rss>';
+        }
+        if (!/<(rss|feed|rdf|html|channel)[\s>]/i.test(txt.slice(0, 3000))) throw new Error('contenu inattendu');
+        if (r.nom !== 'direct') V.local.set('relais', r.nom);
+        if (diag) diag.push(`✔ ${r.nom}`);
+        return txt;
+      } catch (e) { echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
     }
+    throw new Error('lecture impossible — ' + echecs.join(' · '));
   };
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
   V.strip = strip;
@@ -228,6 +253,7 @@
     if (enCours) return; enCours = true;
     const sortie = document.getElementById('vg-sortie');
     const ecrire = (m) => { if (sortie) sortie.textContent = m + '\n' + sortie.textContent; };
+    if (sortie) sortie.textContent = '';
     try {
       await recharger();
       const modeTags = V.opt('correspondance', 'tags');
@@ -237,16 +263,21 @@
       const tags = D.tags.filter((t) => t.Libelle).map((t) => ({ id: t.id, re: new RegExp(`(^|[^\\p{L}\\p{N}])${norm(t.Libelle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|x)?($|[^\\p{L}\\p{N}])`, 'u'), lib: t.Libelle }));
       const jIdx = new Map(D.journalistes.map((j) => [norm(`${j.Prenom} ${j.Nom}`), j.id]));
       let total = 0;
-      for (const m of D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte)) {
+      const aCollecter = D.medias.filter((x) => x.Flux_RSS && !x.Pause_collecte);
+      if (!aCollecter.length) ecrire(`⚠ Aucun média à collecter : ${D.medias.length} média(s) dans Data_medias, aucun avec un Flux_RSS renseigné et Pause_collecte décochée.`);
+      if (!tags.length) ecrire('⚠ Aucun tag dans Data_tags : en mode « articles avec un tag », rien ne sera retenu.');
+      ecrire(`Collecte de ${aCollecter.length} média(s)…`);
+      for (const m of aCollecter) {
         const flux = String(m.Flux_RSS).split(/\s+/).filter((u) => /^https?:/.test(u));
         const motsMedia = String(m.Mots_cles || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-        let nouveaux = 0, ignores = 0;
+        let nouveaux = 0, ignores = 0, lus = 0, deja = 0;
         for (const url of flux) {
           let items;
           try { items = V.parseFlux(await V.fetchTexte(url)); } catch (e) { ecrire(`✖ ${m.Libelle} : ${e.message}`); log(`Collecte ${m.Libelle} : erreur ${e.message}`); continue; }
+          lus += items.length;
           const recs = [];
           for (const it of items) {
-            if ((it.lien && liens.has(it.lien)) || guids.has(it.guid)) continue;
+            if ((it.lien && liens.has(it.lien)) || guids.has(it.guid)) { deja++; continue; }
             const txt = ' ' + norm(it.titre + ' ' + it.chapeau) + ' ';
             const tagIds = tags.filter((t) => t.re.test(txt)).map((t) => t.id);
             const mc = motsMedia.filter((k) => txt.includes(norm(k)));
@@ -272,7 +303,7 @@
           nouveaux += recs.length;
         }
         total += nouveaux;
-        ecrire(`✔ ${m.Libelle} : ${nouveaux} nouvel(s) article(s)${ignores ? `, ${ignores} hors sujet ignoré(s)` : ''}`);
+        ecrire(`${lus ? '✔' : '·'} ${m.Libelle} : ${lus} lu(s) dans le flux → ${nouveaux} ajouté(s), ${ignores} sans tag, ${deja} déjà présent(s)`);
       }
       V.setOpt('derniereCollecte', V.now());
       log(`Collecte terminée : ${total} article(s) ajouté(s)`);
@@ -287,6 +318,14 @@
         h('p', {}, 'Le widget lit le flux RSS de chaque média (colonne « Flux RSS » de Data_medias), garde les articles qui contiennent un de vos ', h('strong', {}, 'tags'), ' (Data_tags) ou un mot-clé propre au média, et crée les lignes dans Data_articles. Pour un média « Premium », l’article est marqué « À capturer » : l’abonné référent n’a plus qu’à déposer le PDF.'),
         h('p', { class: 'vg-small' }, `Dernière collecte : ${der ? V.fmtDT(der) : 'jamais'} · Collecte automatique : ${V.opt('intervalle', 0) ? 'toutes les ' + V.opt('intervalle', 0) + ' min tant que ce widget est ouvert' : 'désactivée (voir Réglages)'} · Filtrage : ${V.opt('correspondance', 'tags') === 'tags' ? 'uniquement les articles avec un tag' : 'tous les articles'}`),
         h('button', { class: 'fr-btn fr-icon-refresh-line fr-btn--icon-left', type: 'button', onclick: async (e) => { e.target.disabled = true; await collecter(); e.target.disabled = false; } }, 'Lancer la collecte maintenant'),
+        h('button', { class: 'fr-btn fr-btn--secondary fr-icon-search-line fr-btn--icon-left fr-ml-1w', type: 'button', onclick: async (e) => {
+          e.target.disabled = true; const out = document.getElementById('vg-sortie'); out.textContent = 'Diagnostic en cours…';
+          const m = D.medias.find((x) => x.Flux_RSS); if (!m) { out.textContent = 'Aucun média n’a de Flux_RSS renseigné.'; e.target.disabled = false; return; }
+          const url = String(m.Flux_RSS).split(/\s+/)[0]; const diag = []; let res = '';
+          try { const it = V.parseFlux(await V.fetchTexte(url, { diag })); res = `→ ${it.length} article(s) lus. Premier : « ${it[0]?.titre || '—'} »`; } catch (er) { res = '→ ÉCHEC : ' + er.message; }
+          out.textContent = `Diagnostic sur « ${m.Libelle} »\n${url}\n\n${diag.join('\n')}\n${res}\n\nMédias : ${D.medias.length} · avec flux : ${D.medias.filter((x) => x.Flux_RSS).length} · en pause : ${D.medias.filter((x) => x.Pause_collecte).length} · tags : ${D.tags.length} · mode : ${V.opt('correspondance', 'tags')}`;
+          e.target.disabled = false;
+        } }, 'Diagnostic'),
         h('pre', { class: 'vg-log fr-mt-2w', id: 'vg-sortie' }, '')),
       h('div', { class: 'vg-panel' }, h('h2', {}, 'Médias et flux'),
         h('p', { class: 'vg-small' }, 'Les flux se renseignent directement dans la table Data_medias. Le bouton « Tester » lit le flux sans rien enregistrer.'),
@@ -419,7 +458,7 @@
     const c = V.conf();
     const champ = (l, el, hint) => h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label' }, l, hint ? h('span', { class: 'fr-hint-text' }, hint) : null), el);
     const nom = h('input', { class: 'fr-input', value: moi() });
-    const proxy = h('input', { class: 'fr-input', value: V.opt('proxy', 'https://corsproxy.io/?url={url}') });
+    const proxy = h('input', { class: 'fr-input', value: V.opt('proxy', ''), placeholder: 'Facultatif — ex. relais interne de la DSI : https://…?url={url}' });
     const inter = h('select', { class: 'fr-select' }, [[0, 'Désactivée'], [30, 'Toutes les 30 min'], [60, 'Toutes les heures'], [180, 'Toutes les 3 h'], [720, 'Toutes les 12 h']].map(([v, l]) => h('option', { value: v, selected: Number(V.opt('intervalle', 0)) === v }, l)));
     const corr = h('select', { class: 'fr-select' }, [['tags', 'Seulement les articles contenant un tag ou un mot-clé'], ['tous', 'Tous les articles des flux']].map(([v, l]) => h('option', { value: v, selected: V.opt('correspondance', 'tags') === v }, l)));
     const jr = h('input', { type: 'checkbox', id: 'vg-j', checked: V.opt('journalistes', true) });
@@ -431,7 +470,7 @@
         h('div', { class: 'fr-select-group' }, h('label', { class: 'fr-label' }, 'Articles retenus'), corr),
         h('div', { class: 'fr-select-group' }, h('label', { class: 'fr-label' }, 'Collecte automatique (tant que ce widget est ouvert sur un poste)'), inter),
         h('div', { class: 'fr-checkbox-group fr-mb-2w' }, jr, h('label', { class: 'fr-label', for: 'vg-j' }, 'Créer automatiquement les journalistes (auteur indiqué dans le flux)')),
-        champ('Proxy CORS (lecture des flux qui ne l’autorisent pas)', proxy, '{url} est remplacé par l’adresse du flux. Seules les adresses publiques des flux y transitent. Vide = désactivé.')),
+        champ('Relais personnalisé (facultatif)', proxy, 'Les flux sont lus en direct, sinon via des relais publics (allorigins, codetabs, rss2json…). Indiquez ici un relais interne s’il existe ; {url} est remplacé par l’adresse du flux.')),
       V.mode === 'rest' ? h('div', { class: 'vg-panel' }, h('h2', {}, 'Connexion Grist (application locale)'), champ('Serveur', srv, 'ex. https://grist.numerique.gouv.fr ou https://docs.getgrist.com'), champ('Identifiant du document', doc, 'Paramètres du document → Identifiant'), champ('Clé API', key, 'Profil → Clé API. Stockée dans ce navigateur uniquement.')) : null,
       h('button', { class: 'fr-btn fr-icon-check-line fr-btn--icon-left fr-mb-3w', type: 'button', onclick: async () => {
         V.local.set('moi', nom.value.trim());

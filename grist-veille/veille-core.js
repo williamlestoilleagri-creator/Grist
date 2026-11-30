@@ -140,13 +140,38 @@
   };
 
   /* ---------- Flux RSS ---------- */
-  V.fetchTexte = async (url) => {
-    const proxy = V.opt('proxy', 'https://corsproxy.io/?url={url}');
-    try { const r = await fetch(url); if (r.ok) return await r.text(); throw new Error('HTTP ' + r.status); }
-    catch (e) {
-      if (!proxy) throw new Error('Le site refuse la lecture directe (CORS) et aucun proxy n’est configuré');
-      const r = await fetch(proxy.replace('{url}', encodeURIComponent(url))); if (!r.ok) throw new Error('Proxy : HTTP ' + r.status); return r.text();
+  /* Lecture d'une adresse : en direct, puis via plusieurs relais publics (le premier qui répond est mémorisé) */
+  const X = (s) => String(s == null ? '' : s).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+  V.RELAIS = [
+    { nom: 'direct', url: (u) => u },
+    { nom: 'allorigins', url: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
+    { nom: 'codetabs', url: (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
+    { nom: 'rss2json', url: (u) => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u), json: true },
+    { nom: 'corsproxy', url: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
+  ];
+  V.fetchTexte = async (url, { diag } = {}) => {
+    const perso = V.opt('proxy', '');
+    const liste = (perso && !/corsproxy\.io/.test(perso) ? [{ nom: 'relais personnalisé', url: (u) => perso.replace('{url}', encodeURIComponent(u)) }] : []).concat(V.RELAIS);
+    const pref = V.local.get('relais', '');
+    liste.sort((x, y) => (y.nom === pref) - (x.nom === pref));
+    const echecs = [];
+    for (const r of liste) {
+      try {
+        const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
+        const rep = await fetch(r.url(url), { signal: ctrl.signal }); clearTimeout(to);
+        if (!rep.ok) throw new Error('HTTP ' + rep.status);
+        let txt = await rep.text();
+        if (r.json) {
+          const j = JSON.parse(txt); if (j.status !== 'ok') throw new Error(j.message || 'réponse invalide');
+          txt = '<rss><channel>' + (j.items || []).map((i) => `<item><title>${X(i.title)}</title><link>${X(i.link)}</link><guid>${X(i.guid || i.link)}</guid><pubDate>${X(i.pubDate)}</pubDate><author>${X(i.author)}</author><description>${X(i.description)}</description></item>`).join('') + '</channel></rss>';
+        }
+        if (!/<(rss|feed|rdf|html|channel)[\s>]/i.test(txt.slice(0, 3000))) throw new Error('contenu inattendu');
+        if (r.nom !== 'direct') V.local.set('relais', r.nom);
+        if (diag) diag.push(`✔ ${r.nom}`);
+        return txt;
+      } catch (e) { echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
     }
+    throw new Error('lecture impossible — ' + echecs.join(' · '));
   };
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&rsquo;/g, '’').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/\s+/g, ' ').trim();
   V.strip = strip;
