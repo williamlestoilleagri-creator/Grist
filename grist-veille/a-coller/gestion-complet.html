@@ -223,14 +223,14 @@ html,body{background:var(--background-alt-grey)}
   ];
   const morts = new Set();
   V.resetRelais = () => morts.clear();
-  V.fetchTexte = async (url, { diag } = {}) => {
+  V.fetchTexte = async (url, { diag, sansJson } = {}) => {
     const perso = V.opt('proxy', '');
     const liste = (perso && !/corsproxy\.io/.test(perso) ? [{ nom: 'relais personnalisé', url: (u) => perso.replace('{url}', encodeURIComponent(u)) }] : []).concat(V.RELAIS);
     const pref = V.local.get('relais', '');
     liste.sort((x, y) => (y.nom === pref) - (x.nom === pref));
     const echecs = [];
     for (const r of liste) {
-      if (morts.has(r.nom)) continue;
+      if (morts.has(r.nom) || (sansJson && r.json)) continue;
       try {
         const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), r.nom === 'direct' ? 6000 : 9000);
         const rep = await fetch(r.url(url), { signal: ctrl.signal }); clearTimeout(to);
@@ -242,6 +242,7 @@ html,body{background:var(--background-alt-grey)}
         }
         if (!/<(rss|feed|rdf|html|channel)[\s>]/i.test(txt.slice(0, 3000))) throw new Error('contenu inattendu');
         if (r.nom !== 'direct') V.local.set('relais', r.nom);
+        V.dernierRelais = r.nom;
         if (diag) diag.push(`✔ ${r.nom}`);
         return txt;
       } catch (e) { const reseau = e.name === 'AbortError' || e.message === 'Failed to fetch' || /HTTP (401|403|429|5\d\d)/.test(e.message); if (reseau && r.nom !== 'direct') morts.add(r.nom); echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
@@ -292,7 +293,7 @@ html,body{background:var(--background-alt-grey)}
   const moi = () => V.local.get('moi', '');
 
   async function recharger() { D = await V.charger(); }
-  const ONGLETS = [['bord', 'Tableau de bord'], ['collecte', 'Collecte RSS'], ['capture', 'Capture des PDF'], ['ajout', 'Ajout par lien'], ['import', 'Import sous licence'], ['reglages', 'Réglages & structure']];
+  const ONGLETS = [['bord', 'Tableau de bord'], ['flux', 'Trouver les flux'], ['collecte', 'Collecte RSS'], ['capture', 'Capture des PDF'], ['ajout', 'Ajout par lien'], ['import', 'Import sous licence'], ['reglages', 'Réglages & structure']];
   async function dessiner() {
     try { await recharger(); } catch (e) { D = null; }
     app.innerHTML = '';
@@ -300,7 +301,7 @@ html,body{background:var(--background-alt-grey)}
       h('nav', { class: 'vg-nav', 'aria-label': 'Sections' }, ONGLETS.map(([k, l]) => h('button', { type: 'button', class: 'fr-btn fr-btn--sm ' + (onglet === k ? '' : 'fr-btn--tertiary'), 'aria-current': onglet === k ? 'page' : null, onclick: () => { onglet = k; V.local.set('onglet', k); dessiner(); } }, l))));
     const zone = h('div'); V.add(app, zone);
     if (!D && onglet !== 'reglages') { zone.append(h('div', { class: 'fr-alert fr-alert--warning' }, h('h3', { class: 'fr-alert__title' }, 'Document non accessible ou structure incomplète'), h('p', {}, 'Ouvrez « Réglages & structure » pour vérifier l’accès et créer les colonnes nécessaires.'))); return; }
-    ({ bord, collecte, capture, ajout, import: importLicence, reglages }[onglet] || bord)(zone);
+    ({ bord, flux: trouverFlux, collecte, capture, ajout, import: importLicence, reglages }[onglet] || bord)(zone);
   }
 
   /* ================= Tableau de bord ================= */
@@ -321,6 +322,84 @@ html,body{background:var(--background-alt-grey)}
   const kpi = (v, l, c = '') => h('div', { class: 'vg-kpi ' + c }, h('b', {}, v), l);
   const go = (k) => { onglet = k; V.local.set('onglet', k); dessiner(); };
   const table = (head, rows) => h('div', { class: 'fr-table' }, h('table', {}, h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))), h('tbody', {}, rows.length ? rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, c ?? ''))) ) : h('tr', {}, h('td', { colspan: head.length }, 'Aucune ligne.')))));
+
+
+  /* ================= Trouver les flux officiels ================= */
+  const CONNUS = {
+    'letelegramme.fr': ['https://www.letelegramme.fr/rss.xml'],
+    'ouest-france.fr': ['https://www.ouest-france.fr/rss/une', 'https://www.ouest-france.fr/rss-en-continu.xml'],
+    'lemonde.fr': ['https://www.lemonde.fr/planete/rss_full.xml', 'https://www.lemonde.fr/economie/rss_full.xml', 'https://www.lemonde.fr/rss/une.xml'],
+    'lefigaro.fr': ['https://www.lefigaro.fr/rss/figaro_economie.xml', 'https://www.lefigaro.fr/rss/figaro_actualites.xml'],
+    'liberation.fr': ['https://www.liberation.fr/arc/outboundfeeds/rss/?outputType=xml'],
+    'lesechos.fr': ['https://syndication.lesechos.fr/rss/rss_industrie-services.xml', 'https://syndication.lesechos.fr/rss/rss_une.xml'],
+    'francetvinfo.fr': ['https://www.francetvinfo.fr/economie/agriculture.rss', 'https://www.francetvinfo.fr/titres.rss'],
+    'france3-regions.francetvinfo.fr': ['https://france3-regions.francetvinfo.fr/bretagne/rss'],
+    'actu.fr': ['https://actu.fr/bretagne/rss.xml'],
+    'reporterre.net': ['https://reporterre.net/spip.php?page=backend'],
+    'euractiv.fr': ['https://www.euractiv.fr/sections/agriculture-alimentation/feed/', 'https://www.euractiv.fr/feed/'],
+    'paysan-breton.fr': ['https://www.paysan-breton.fr/feed/'],
+    'splann.org': ['https://splann.org/feed/'],
+    'politico.eu': ['https://www.politico.eu/section/agriculture/feed/', 'https://www.politico.eu/feed/'],
+  };
+  const CHEMINS = ['/rss', '/rss.xml', '/feed/', '/feed', '/rss/une', '/actualites/rss', '/index.xml'];
+  let resultatsFlux = V.local.get('resultatsFlux', {});
+  function trouverFlux(z) {
+    const medias = D.medias.filter((m) => m.URL && !V.mediaExclu(m));
+    const corps = h('tbody');
+    const ligne = (m) => {
+      const r = resultatsFlux[m.id] || {};
+      const actuel = String(m.Flux_RSS || '').split(/\s+/)[0] || '';
+      return h('tr', { id: 'tf-' + m.id },
+        h('td', {}, h('strong', {}, m.Libelle), h('div', { class: 'vg-small' }, m.URL)),
+        h('td', { class: 'vg-small', style: 'word-break:break-all' }, r.flux || (r.etat === 'cours' ? '⏳ recherche…' : r.etat === 'ko' ? '✖ aucun flux lisible' : '—')),
+        h('td', {}, r.flux ? `${r.nb} article(s)` : ''),
+        h('td', { class: 'vg-small' }, r.methode || ''),
+        h('td', {}, r.flux && r.flux !== actuel ? h('button', { class: 'fr-btn fr-btn--sm', type: 'button', onclick: async () => { await V.apply([['UpdateRecord', 'Data_medias', m.id, { Flux_RSS: r.flux }]]); V.toast(`${m.Libelle} : flux officiel enregistré`, 'success'); await recharger(); maj(m); } }, 'Utiliser') : r.flux ? S_ok() : ''));
+    };
+    const S_ok = () => h('span', { class: 'fr-badge fr-badge--sm fr-badge--success' }, 'en place');
+    const maj = (m) => { const old = document.getElementById('tf-' + m.id); const n = ligne(D.medias.find((x) => x.id === m.id) || m); if (old) old.replaceWith(n); else corps.append(n); };
+    medias.forEach((m) => corps.append(ligne(m)));
+    const etat = h('p', { class: 'vg-small', 'aria-live': 'polite' });
+    async function chercher(m) {
+      resultatsFlux[m.id] = { etat: 'cours' }; maj(m);
+      const hote = V.hote(m.URL);
+      const cands = [...(CONNUS[hote] || []), ...(CONNUS[Object.keys(CONNUS).find((k) => hote.endsWith(k))] || [])];
+      try {
+        const page = await V.fetchTexte(m.URL, { sansJson: true });
+        const doc = new DOMParser().parseFromString(page, 'text/html');
+        doc.querySelectorAll('link[rel="alternate"][type*="rss"], link[rel="alternate"][type*="atom"], a[href*="rss"], a[href*="/feed"]').forEach((l) => { try { const u = new URL(l.getAttribute('href'), m.URL).toString(); if (/rss|feed|atom|xml|backend/i.test(u) && !cands.includes(u)) cands.push(u); } catch (e) { /* lien invalide */ } });
+      } catch (e) { /* page d'accueil illisible : on essaie les chemins classiques */ }
+      try { const base = new URL(m.URL).origin; CHEMINS.forEach((c) => { const u = base + c; if (!cands.includes(u)) cands.push(u); }); } catch (e) { /* adresse invalide */ }
+      for (const u of cands.slice(0, 8)) {
+        try {
+          const items = V.parseFlux(await V.fetchTexte(u));
+          if (items.length) { resultatsFlux[m.id] = { flux: u, nb: items.length, methode: V.dernierRelais === 'direct' ? 'lecture directe' : 'relais ' + V.dernierRelais, dernier: items[0].titre }; V.local.set('resultatsFlux', resultatsFlux); maj(m); return true; }
+        } catch (e) { /* candidat suivant */ }
+      }
+      resultatsFlux[m.id] = { etat: 'ko' }; V.local.set('resultatsFlux', resultatsFlux); maj(m); return false;
+    }
+    V.add(z,
+      h('div', { class: 'vg-panel' }, h('h2', {}, 'Trouver les flux officiels des médias'),
+        h('p', {}, 'Les flux Google Actualités ne sont pas lisibles depuis le réseau de l’État. Cet outil cherche, pour chaque média, son ', h('strong', {}, 'flux RSS officiel'), ' (lien déclaré sur la page d’accueil, adresses connues et chemins classiques) et vérifie, ', h('strong', {}, 'depuis votre poste'), ', qu’il se lit — en direct ou via un relais. Vous appliquez ensuite les flux trouvés en un clic.'),
+        h('div', { class: 'fr-btns-group fr-btns-group--inline-sm' },
+          h('button', { class: 'fr-btn fr-icon-search-line fr-btn--icon-left', type: 'button', onclick: async (e) => {
+            const b = e.currentTarget; b.disabled = true; V.resetRelais(); resultatsFlux = {};
+            let ok = 0, fait = 0; const file = medias.slice();
+            const upd = () => { etat.textContent = `⏳ ${fait}/${medias.length} média(s) testé(s) · ${ok} flux lisible(s)`; }; upd();
+            await Promise.all(Array.from({ length: 4 }, async () => { while (file.length) { const m = file.shift(); if (await chercher(m)) ok++; fait++; upd(); } }));
+            etat.textContent = `✔ Terminé : ${ok} flux lisible(s) sur ${medias.length} média(s).` + (ok ? ' Cliquez « Utiliser » ou « Appliquer tous les flux trouvés ».' : ' Aucun accès ne passe depuis ce poste : il faudra un relais de la DSI (Réglages → Relais personnalisé).');
+            b.disabled = false;
+          } }, 'Lancer la recherche'),
+          h('button', { class: 'fr-btn fr-btn--secondary fr-icon-check-line fr-btn--icon-left', type: 'button', onclick: async () => {
+            const acts = medias.filter((m) => resultatsFlux[m.id]?.flux && resultatsFlux[m.id].flux !== String(m.Flux_RSS || '').split(/\s+/)[0]).map((m) => ['UpdateRecord', 'Data_medias', m.id, { Flux_RSS: resultatsFlux[m.id].flux }]);
+            if (!acts.length) return V.toast('Aucun nouveau flux à appliquer', 'info');
+            if (!confirm(`Remplacer le flux de ${acts.length} média(s) par leur flux officiel ?`)) return;
+            await V.apply(acts); V.toast(`${acts.length} flux mis à jour`, 'success'); dessiner();
+          } }, 'Appliquer tous les flux trouvés')),
+        etat,
+        h('div', { class: 'fr-table' }, h('table', {}, h('thead', {}, h('tr', {}, ['Média', 'Flux trouvé', 'Contenu', 'Accès', ''].map((x) => h('th', {}, x)))), corps)),
+        h('p', { class: 'vg-small' }, 'Un flux officiel publie tous les articles du média : c’est la collecte (tags, 7 derniers jours, filtres d’actualité) qui ne garde que ceux qui concernent l’agriculture et la DRAAF.')));
+  }
 
   /* ================= Collecte RSS ================= */
   let enCours = false, stop = false;

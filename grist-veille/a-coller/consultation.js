@@ -162,14 +162,14 @@
   ];
   const morts = new Set();
   V.resetRelais = () => morts.clear();
-  V.fetchTexte = async (url, { diag } = {}) => {
+  V.fetchTexte = async (url, { diag, sansJson } = {}) => {
     const perso = V.opt('proxy', '');
     const liste = (perso && !/corsproxy\.io/.test(perso) ? [{ nom: 'relais personnalisé', url: (u) => perso.replace('{url}', encodeURIComponent(u)) }] : []).concat(V.RELAIS);
     const pref = V.local.get('relais', '');
     liste.sort((x, y) => (y.nom === pref) - (x.nom === pref));
     const echecs = [];
     for (const r of liste) {
-      if (morts.has(r.nom)) continue;
+      if (morts.has(r.nom) || (sansJson && r.json)) continue;
       try {
         const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), r.nom === 'direct' ? 6000 : 9000);
         const rep = await fetch(r.url(url), { signal: ctrl.signal }); clearTimeout(to);
@@ -181,6 +181,7 @@
         }
         if (!/<(rss|feed|rdf|html|channel)[\s>]/i.test(txt.slice(0, 3000))) throw new Error('contenu inattendu');
         if (r.nom !== 'direct') V.local.set('relais', r.nom);
+        V.dernierRelais = r.nom;
         if (diag) diag.push(`✔ ${r.nom}`);
         return txt;
       } catch (e) { const reseau = e.name === 'AbortError' || e.message === 'Failed to fetch' || /HTTP (401|403|429|5\d\d)/.test(e.message); if (reseau && r.nom !== 'direct') morts.add(r.nom); echecs.push(`${r.nom} : ${e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'bloqué (CORS ou réseau)' : e.message}`); if (diag) diag.push('✖ ' + echecs[echecs.length - 1]); }
