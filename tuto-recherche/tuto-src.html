@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tutoriel — Widget de recherche</title>
+<!-- Fichier généré par tuto-recherche/build.py à partir de tuto-recherche/tuto-src.html : modifier la source puis relancer le script. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/dsfr.min.css" />
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+/* Icônes DSFR intégrées */
+/*@@ICONS@@*/
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--background-alt-grey); color: var(--text-default-grey); font-size: 15px; }
+  .top { position: sticky; top: 0; z-index: 20; background: var(--background-default-grey); border-bottom: 1px solid var(--border-default-grey); padding: 10px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .top h1 { font-size: 1.15rem; line-height: 1.4; margin: 0; flex: 1; min-width: 220px; }
+  .top h1 small { display: block; font-size: .78rem; font-weight: 400; color: var(--text-mention-grey); }
+  .top .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; max-width: 1180px; margin: 0 auto; padding: 20px; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } .toc { position: static !important; } }
+  .toc { position: sticky; top: 76px; align-self: start; background: var(--background-default-grey); border: 1px solid var(--border-default-grey); padding: 12px 0; max-height: calc(100vh - 96px); overflow: auto; }
+  .toc p { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--text-mention-grey); margin: 0 16px 6px; }
+  .toc a { display: flex; gap: 8px; padding: 6px 16px; font-size: .85rem; line-height: 1.35; color: var(--text-default-grey); background: none; text-decoration: none; border-left: 3px solid transparent; }
+  .toc a:hover { background: var(--background-alt-grey); }
+  .toc a.on { border-left-color: var(--border-action-high-blue-france); color: var(--text-action-high-blue-france); font-weight: 700; }
+  .toc a span { flex: 0 0 auto; min-width: 1.4em; color: var(--text-mention-grey); }
+  main { min-width: 0; }
+  .hero { background: var(--background-action-high-blue-france); color: #fff; padding: 22px 26px; margin-bottom: 20px; display: flex; gap: 20px; align-items: center; }
+  .hero h2 { color: #fff; margin: 0 0 4px; font-size: 1.5rem; }
+  .hero p { margin: 0; opacity: .92; }
+  .hero .big { font-size: 2.6rem; line-height: 1; }
+  .step { background: var(--background-default-grey); border: 1px solid var(--border-default-grey); padding: 22px 26px; margin-bottom: 20px; scroll-margin-top: 80px; }
+  .step-h { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+  .num { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; background: var(--background-action-high-blue-france); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 1.05rem; }
+  .step-h h2 { margin: 0; font-size: 1.3rem; line-height: 1.35; }
+  .md > :last-child { margin-bottom: 0; }
+  .md p, .md ul, .md ol { margin: 0 0 .8rem; }
+  .md li { margin-bottom: .25rem; }
+  .md h3, .md h4, .md h5 { margin: 1rem 0 .4rem; font-size: 1.05rem; }
+  .md code { background: var(--background-contrast-grey); padding: 1px 5px; border-radius: 3px; font-size: .88em; }
+  .md mark { background: var(--background-contrast-yellow-tournesol, #fef6e3); padding: 0 3px; }
+  kbd { display: inline-block; min-width: 1.7em; text-align: center; padding: 1px 7px; border: 1px solid var(--border-default-grey); border-bottom-width: 3px; border-radius: 5px; background: var(--background-default-grey); font-family: inherit; font-size: .85em; font-weight: 700; color: var(--text-title-grey); }
+  .note { border-left: 4px solid var(--border-action-high-blue-france); background: var(--background-alt-blue-france); padding: 10px 14px; margin: 0 0 .8rem; }
+  .note.warn { border-left-color: var(--border-plain-warning, #b34000); background: var(--background-contrast-warning, #ffe9e6); }
+  .note::before { content: "💡 "; }
+  .note.warn::before { content: "⚠️ "; }
+  /* Visuels */
+  .vis { margin-top: 16px; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border-default-grey); cursor: zoom-in; background: #fff; }
+  figcaption { font-size: .8rem; color: var(--text-mention-grey); margin-top: 6px; text-align: center; }
+  .legend { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; }
+  .legend li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; line-height: 1.4; padding: 0; }
+  .legend .pin { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #e1000f; color: #fff; font-size: .75rem; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 0 0 1px #e1000f; }
+  .legend .dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--text-mention-grey); margin: 7px 7px 0; }
+  .flow { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+  .flow .f { flex: 1 1 150px; text-align: center; padding: 16px 10px; background: var(--background-alt-blue-france); position: relative; margin-right: 22px; }
+  .flow .f:last-child { margin-right: 0; }
+  .flow .f:not(:last-child)::after { content: ""; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); border: 11px solid transparent; border-left: 14px solid var(--background-action-high-blue-france); }
+  .flow .ic { width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 10px; background: var(--background-action-high-blue-france); color: #fff; display: grid; place-items: center; }
+  .flow .ic::before { width: 26px; height: 26px; --icon-size: 26px; }
+  .flow b { display: block; color: var(--text-title-blue-france); margin-bottom: 4px; }
+  .flow small { display: block; font-size: .8rem; line-height: 1.35; color: var(--text-mention-grey); }
+  .mock { background: #fff; border: 1px solid var(--border-default-grey); border-radius: 6px; padding: 10px; margin: 0 auto 10px; height: 104px; font-size: .72rem; line-height: 1.3; text-align: left; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,18,.12); }
+  .mock .b { display: inline-block; background: var(--background-action-high-blue-france); color: #fff; padding: 3px 8px; border-radius: 3px; font-weight: 700; }
+  .mock .menu { border: 1px solid var(--border-default-grey); margin-top: 6px; }
+  .mock .menu div { padding: 3px 6px; }
+  .mock .hl { background: var(--background-action-low-blue-france); outline: 2px solid #e1000f; font-weight: 700; }
+  .mock pre { margin: 0; font-size: .66rem; color: #6a6af4; white-space: pre; }
+  .mock .radio { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
+  .mock .radio i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #666; display: inline-block; }
+  .mock .radio.on i { border-color: var(--border-action-high-blue-france); box-shadow: inset 0 0 0 2px #fff; background: var(--background-action-high-blue-france); }
+  .layouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .layouts .wf { display: flex; gap: 4px; height: 54px; margin-bottom: 8px; }
+  .wf i { display: block; background: var(--background-contrast-grey); border: 1px solid var(--border-default-grey); }
+  .wf i.l { flex: 0 0 36%; background: repeating-linear-gradient(var(--background-contrast-grey) 0 8px, #fff 8px 11px); }
+  .wf i.r { flex: 1; background: var(--background-alt-blue-france); border-color: var(--border-action-high-blue-france); }
+  .layouts h4 { font-size: .95rem; margin: 6px 0 4px; }
+  .layouts p { font-size: .82rem; margin: 0 0 6px; color: var(--text-mention-grey); }
+  .keys { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; align-items: center; background: var(--background-alt-grey); padding: 16px 20px; }
+  .keys div:nth-child(odd) { text-align: right; white-space: nowrap; }
+  .keys kbd { font-size: 1rem; }
+  .badges { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; background: var(--background-alt-grey); padding: 16px 20px; margin-top: 12px; font-size: .9rem; }
+  .ok { color: var(--text-default-success); font-weight: 700; }
+  .ko { color: var(--text-default-error); font-weight: 700; }
+  /* Mode édition */
+  .edit-card { border: 2px dashed var(--border-action-high-blue-france); }
+  .edit-card.dirty { border-style: solid; }
+  .etools { display: flex; gap: 6px; margin-left: auto; }
+  .egrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .egrid .full { grid-column: 1 / -1; }
+  .egrid textarea { min-height: 170px; font-family: inherit; }
+  .egrid .leg textarea { min-height: 90px; }
+  .egrid .changed { box-shadow: inset 0 -2px 0 0 #e1000f; background: #fff4f3; }
+  .hint { font-size: .78rem; color: var(--text-mention-grey); margin: 4px 0 0; line-height: 1.4; }
+  .preview { border-top: 1px solid var(--border-default-grey); margin-top: 16px; padding-top: 12px; }
+  .preview > p.lab { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-mention-grey); font-weight: 700; margin: 0 0 8px; }
+  .add-zone { text-align: center; margin: 0 0 20px; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .thumbs img { height: 60px; border: 1px solid var(--border-default-grey); }
+  .savebar { position: fixed; right: 18px; bottom: 16px; z-index: 30; display: flex; align-items: center; gap: 8px; background: var(--background-default-grey); border: 1px solid var(--border-default-grey); border-radius: 999px; padding: 4px 6px 4px 14px; box-shadow: 0 4px 14px rgba(0,0,18,.2); font-size: .8rem; }
+  .savebar b { color: var(--text-default-error); }
+  .banner { max-width: 1180px; margin: 16px auto 0; padding: 0 20px; }
+  #loading { position: fixed; inset: 0; background: var(--background-alt-grey); display: grid; place-items: center; z-index: 50; text-align: center; padding: 20px; }
+  .lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,18,.82); display: grid; place-items: center; padding: 20px; cursor: zoom-out; }
+  .lightbox img { max-width: 100%; max-height: 100%; background: #fff; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 70; background: #161616; color: #fff; padding: 8px 16px; border-radius: 4px; font-size: .85rem; }
+  @media print { .top .acts, .toc, .savebar, .banner { display: none !important; } .wrap { display: block; } .step { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div id="loading"><div><p class="fr-mb-1w"><b>Chargement du tutoriel…</b></p><p class="fr-text--sm" id="stepmsg">Connexion à Grist</p></div></div>
+
+<header class="top">
+  <h1>Tutoriel — Widget de recherche <small id="sub">Agréments, entreprises et e-agre</small></h1>
+  <div class="acts">
+    <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-refresh-line fr-btn--icon-left" id="reload" title="Relire la table Tuto_Recherche">Rafraîchir</button>
+    <button class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-edit-line fr-btn--icon-left" id="editBtn">Modifier le tutoriel</button>
+  </div>
+</header>
+<div class="banner" id="banner" hidden></div>
+<div class="wrap">
+  <nav class="toc" id="toc" aria-label="Sommaire"></nav>
+  <main id="content"></main>
+</div>
+<div class="savebar" id="savebar" hidden>
+  <span><b id="ndirty">0</b> section(s) modifiée(s)</span>
+  <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline" id="cancel">Annuler</button>
+  <button class="fr-btn fr-btn--sm fr-icon-save-line fr-btn--icon-left" id="save">Enregistrer</button>
+</div>
+
+<script>
+(function () {
+  function show(msg) {
+    var el = document.getElementById("loading");
+    if (!el || el.hidden) return;
+    el.innerHTML = '<div class="fr-alert fr-alert--error" style="max-width:620px;margin:auto;text-align:left"><h3 class="fr-alert__title">Le tutoriel n\'a pas pu démarrer</h3><p></p></div>';
+    el.querySelector("p").textContent = msg;
+  }
+  window.addEventListener("error", function (e) { show("Erreur : " + (e.message || e.error)); });
+  window.addEventListener("unhandledrejection", function (e) { show("Erreur : " + ((e.reason && e.reason.message) || e.reason)); });
+})();
+</script>
+<script>
+"use strict";
+const T = "Tuto_Recherche";
+const IMG = "@@IMAGES@@";
+const VISUELS = ["Parcours", "Installation", "Écran", "Modifier", "Affichage", "e-agre", "Comparaison", "Personnaliser", "Raccourcis", "Badges", "Aucun"];
+const FIELDS = ["Ordre", "Titre", "Contenu", "Visuel", "Image", "Legende"];
+
+/* Contenu par défaut, copié dans la table Tuto_Recherche à l'initialisation */
+const DEFAULTS = [
+  { Titre: "À quoi sert ce widget ?", Visuel: "Parcours", Legende: "",
+    Contenu: "Le **widget de recherche** retrouve en quelques secondes un **agrément** ou une **entreprise** de la base Grist, et permet de **modifier directement sa fiche**.\n\nIl interroge en même temps **e-agre**, la liste nationale des entreprises agréées, pour comparer avec nos données.\n\n> Les modifications sont enregistrées dans ce document Grist : les collègues les voient immédiatement." },
+  { Titre: "Installer le widget dans une page Grist", Visuel: "Installation", Legende: "",
+    Contenu: "Le widget est un simple code HTML à coller dans Grist : rien à installer sur l'ordinateur.\n\n1. Dans la page voulue, cliquez sur **Ajouter** puis **Ajouter un widget à la page**.\n2. Choisissez le widget **Personnalisé**, puis **Custom widget builder**.\n3. Collez tout le code du fichier `recherche-agrements.html` dans l'éditeur, puis validez.\n4. Dans le panneau de droite, réglez l'accès sur **Accès complet au document**.\n\n!> Sans l'**accès complet**, le widget ne peut ni lire toutes les tables ni enregistrer." },
+  { Titre: "Découvrir l'écran", Visuel: "Écran",
+    Contenu: "Voici l'écran principal. Les numéros rouges renvoient à la légende.",
+    Legende: "1 Barre de recherche : n° d'agrément, nom, adresse, ville, SIREN…\n2 Filtres : Tout, Agréments, Entreprises ou e-agre\n3 Case « Chercher aussi sur e-agre »\n4 Affichage : Liste + fiche, Liste seule, Fiche seule\n5 Personnaliser les fiches (roue dentée) et recharger les données\n6 Résultats, regroupés par type\n7 Fiche du résultat sélectionné, modifiable" },
+  { Titre: "Rechercher", Visuel: "Aucun", Legende: "",
+    Contenu: "Tapez ce que vous savez dans la barre de recherche :\n\n- un **numéro d'agrément** : `BR01000` ;\n- un **nom d'entreprise**, même partiel : `coop armor` ;\n- une **adresse**, une **ville** ou un **code postal** : `Saint-Brieuc`, `22000` ;\n- un **SIREN**.\n\nLa recherche ignore les accents et les majuscules. Plusieurs mots se cumulent : `coop quimper` ne garde que les fiches qui contiennent les deux.\n\nLes **filtres** (Tout, Agréments, Entreprises, e-agre) réduisent la liste. Cliquez ensuite sur un résultat pour ouvrir sa fiche." },
+  { Titre: "Modifier une fiche", Visuel: "Modifier",
+    Contenu: "Dans la fiche, cliquez dans un champ et changez sa valeur : texte, liste, date, cases à cocher des périmètres…\n\n- Les champs modifiés sont **surlignés**.\n- Une petite barre apparaît en bas à droite avec le nombre de modifications.\n- **Enregistrer les modifications** (ou [[Ctrl]] + [[S]]) valide ; **Annuler** revient en arrière.\n\n> Juste après l'enregistrement, un message propose encore d'**annuler** : pratique en cas d'erreur.\n\nLes champs grisés sont calculés par Grist (formules) : ils ne se modifient pas.",
+    Legende: "1 Champs modifiés, pas encore enregistrés\n2 Barre d'enregistrement : visible seulement s'il y a des modifications" },
+  { Titre: "Choisir l'affichage", Visuel: "Affichage", Legende: "1 En mode Fiche seule : passer au résultat précédent ou suivant",
+    Contenu: "Les trois boutons sous la barre de recherche changent la disposition :\n\n- **Liste + fiche** : les résultats à gauche, la fiche à droite ;\n- **Liste seule** : uniquement les résultats, pour parcourir une longue liste ;\n- **Fiche seule** : la fiche en grand ; les flèches et le menu déroulant passent d'un résultat à l'autre.\n\nLe choix est mémorisé par votre navigateur." },
+  { Titre: "Chercher aussi sur e-agre", Visuel: "e-agre",
+    Contenu: "Quand la case **Chercher aussi sur e-agre** est cochée, le widget interroge aussi la liste nationale publiée sur [e-agre](https://e-agre.agriculture.gouv.fr/), sans connexion.\n\nLes résultats apparaissent dans le groupe **e-agre — site national**. Dans la fiche, **Voir sur e-agre** ouvre la page officielle et **Ouvrir la fiche Grist** bascule vers notre fiche.\n\n> La recherche e-agre démarre à partir de 3 caractères.",
+    Legende: "1 Groupe des résultats e-agre\n2 Badge : l'agrément est-il aussi dans Grist ?\n3 Boutons : voir sur e-agre, ouvrir ou créer la fiche Grist" },
+  { Titre: "Comparer avec Grist et créer un agrément", Visuel: "Comparaison", Legende: "1 Tableau de comparaison Grist / e-agre",
+    Contenu: "Sous une fiche e-agre, le tableau **Comparaison avec Grist** met côte à côte nos données et celles d'e-agre : n° d'agrément, SIREN, entreprise, adresse, périmètres.\n\n- **identique** : les deux sources concordent ;\n- **différent** : à vérifier.\n\nSi l'agrément est **absent de Grist**, le bouton **Créer l'agrément dans Grist** crée la fiche avec ses périmètres, et l'entreprise si son SIREN n'existe pas encore.\n\nDans une fiche agrément Grist, un encadré **e-agre** indique aussi si le numéro est publié au niveau national." },
+  { Titre: "Personnaliser les fiches", Visuel: "Personnaliser",
+    Contenu: "La **roue dentée** ouvre la fenêtre **Personnaliser les fiches** (fiche agrément et fiche entreprise) :\n\n- cocher ou décocher un champ pour l'afficher ou le masquer (par exemple l'UUID) ;\n- renommer le libellé affiché ;\n- choisir la largeur et le mode (modifiable ou lecture seule) ;\n- changer l'ordre en faisant glisser les lignes ou avec les flèches ;\n- ajouter des **titres de section**.\n\n!> Ce réglage est enregistré dans le document : il s'applique à **tous les utilisateurs** du widget.",
+    Legende: "1 Fiche agrément ou fiche entreprise\n2 Afficher ou masquer le champ\n3 Libellé affiché\n4 Poignée pour déplacer la ligne\n5 Largeur du champ\n6 Modifiable ou lecture seule\n7 Enregistrer l'affichage" },
+  { Titre: "Raccourcis clavier", Visuel: "Raccourcis", Legende: "",
+    Contenu: "Pour aller plus vite, sans la souris :" },
+  { Titre: "En cas de problème", Visuel: "Aucun", Legende: "",
+    Contenu: "- **Le widget reste sur « Chargement » ou affiche une erreur** : rechargez la page et vérifiez que l'accès est bien **Accès complet au document**.\n- **Impossible d'enregistrer** : vous n'avez peut-être que des droits de lecture sur ce document.\n- **e-agre ne répond pas** : le site national est peut-être indisponible ; la recherche dans Grist fonctionne toujours. Décochez la case pour ne plus l'interroger.\n- **Un champ n'apparaît pas dans la fiche** : il est peut-être masqué ; réaffichez-le avec la roue dentée.\n\n> Ce tutoriel est lui-même modifiable : bouton **Modifier le tutoriel** en haut, ou directement dans la table `Tuto_Recherche`." }
+];
+
+const store = {
+  get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+};
+const S = { exists: false, rows: [], edits: new Map(), editing: false, att: { base: "", token: "", names: new Map() }, busy: false, needReload: false };
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+function withTimeout(p, ms, what) {
+  let tm;
+  return Promise.race([p, new Promise((_, rej) => { tm = setTimeout(() => rej(new Error(`Grist ne répond pas (${what}) après ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(tm));
+}
+function toast(msg) {
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 3200);
+}
+
+/* ---------- Markdown simplifié (sans HTML) ---------- */
+function inline(s) {
+  const codes = [];
+  let h = esc(s).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  h = h.replace(/\[\[([^\]]+)\]\]/g, "<kbd>$1</kbd>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/==([^=]+)==/g, "<mark>$1</mark>");
+  return h.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+}
+function md(src) {
+  const out = []; let buf = null;
+  const flush = () => {
+    if (!buf) return;
+    if (buf.k === "p") out.push(`<p>${buf.l.map(inline).join("<br>")}</p>`);
+    else if (buf.k === "ul" || buf.k === "ol") out.push(`<${buf.k}>${buf.l.map(x => `<li>${inline(x)}</li>`).join("")}</${buf.k}>`);
+    else out.push(`<div class="note${buf.k === "warn" ? " warn" : ""}">${buf.l.map(inline).join("<br>")}</div>`);
+    buf = null;
+  };
+  const push = (k, line) => { if (!buf || buf.k !== k) { flush(); buf = { k, l: [] }; } buf.l.push(line); };
+  for (const line of String(src || "").replace(/\r/g, "").split("\n")) {
+    let m;
+    if (!line.trim()) { flush(); continue; }
+    if ((m = line.match(/^(#{1,3})\s+(.*)/))) { flush(); const n = m[1].length + 2; out.push(`<h${n}>${inline(m[2])}</h${n}>`); continue; }
+    if ((m = line.match(/^!>\s?(.*)/))) { push("warn", m[1]); continue; }
+    if ((m = line.match(/^>\s?(.*)/))) { push("note", m[1]); continue; }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)/))) { push("ul", m[1]); continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { push("ol", m[1]); continue; }
+    if (buf && (buf.k === "ul" || buf.k === "ol") && /^\s{2,}/.test(line)) { buf.l[buf.l.length - 1] += " " + line.trim(); continue; }
+    push("p", line);
+  }
+  flush();
+  return out.join("");
+}
+
+/* ---------- Visuels intégrés ---------- */
+function shot(key, alt) { return IMG[key] ? `<figure><img src="${IMG[key]}" alt="${esc(alt)}" data-zoom loading="lazy"><figcaption>Cliquez sur l'image pour l'agrandir</figcaption></figure>` : ""; }
+const BADGES = `<div class="badges">
+  <div><span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">dans Grist</span></div><div>Le résultat e-agre existe aussi dans notre table d'agréments.</div>
+  <div><span class="fr-badge fr-badge--sm fr-badge--warning fr-badge--no-icon">absent de Grist</span></div><div>Agrément publié sur e-agre mais inconnu de Grist : il peut être créé en un clic.</div>
+  <div><span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">sur e-agre</span></div><div>Dans la liste Grist : cet agrément est aussi publié sur e-agre.</div>
+  <div><span class="ok">identique</span> / <span class="ko">différent</span></div><div>Résultat de la comparaison champ par champ entre Grist et e-agre.</div>
+</div>`;
+function visual(v) {
+  switch (v) {
+    case "Parcours": return `<div class="flow">
+      <div class="f"><div class="ic fr-icon-search-line" aria-hidden="true"></div><b>1. Chercher</b><small>N° d'agrément, nom, adresse ou SIREN</small></div>
+      <div class="f"><div class="ic fr-icon-award-line" aria-hidden="true"></div><b>2. Choisir</b><small>Un clic sur l'agrément ou l'entreprise</small></div>
+      <div class="f"><div class="ic fr-icon-edit-line" aria-hidden="true"></div><b>3. Modifier</b><small>Directement dans la fiche</small></div>
+      <div class="f"><div class="ic fr-icon-save-line" aria-hidden="true"></div><b>4. Enregistrer</b><small>Bouton ou <kbd>Ctrl</kbd> + <kbd>S</kbd></small></div></div>`;
+    case "Installation": return `<div class="flow">
+      <div class="f"><div class="mock"><span class="b">+ Ajouter</span><div class="menu"><div>Ajouter une page</div><div class="hl">Ajouter un widget à la page</div><div>Ajouter une table vide</div></div></div><b>1. Ajouter</b><small>un widget à la page</small></div>
+      <div class="f"><div class="mock">Sélectionner le widget<div class="menu"><div>Table</div><div>Fiche</div><div class="hl">Personnalisé</div><div>Graphique</div></div></div><b>2. Personnalisé</b><small>puis « Custom widget builder »</small></div>
+      <div class="f"><div class="mock"><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="fr"&gt;
+&lt;head&gt;…
+&lt;script&gt;…</pre></div><b>3. Coller le code</b><small>de recherche-agrements.html</small></div>
+      <div class="f"><div class="mock">Accès<div class="radio"><i></i>Aucun accès</div><div class="radio"><i></i>Lecture de la table</div><div class="radio on hl"><i></i>Accès complet au document</div></div><b>4. Accès complet</b><small>pour pouvoir enregistrer</small></div></div>`;
+    case "Écran": return shot("ecran", "Écran principal du widget de recherche");
+    case "Modifier": return shot("modifier", "Fiche en cours de modification");
+    case "Affichage": return `<div class="layouts">
+      <div><div class="wf"><i class="l"></i><i class="r"></i></div><h4>Liste + fiche</h4><p>Par défaut</p>${shot("listeFiche", "Affichage liste + fiche")}</div>
+      <div><div class="wf"><i class="l" style="flex:1"></i></div><h4>Liste seule</h4><p>Pour parcourir</p>${shot("listeSeule", "Affichage liste seule")}</div>
+      <div><div class="wf"><i class="r"></i></div><h4>Fiche seule</h4><p>Pour saisir</p>${shot("ficheSeule", "Affichage fiche seule")}</div></div>`;
+    case "e-agre": return shot("eagre", "Résultats e-agre") + BADGES;
+    case "Comparaison": return shot("comparaison", "Comparaison Grist / e-agre");
+    case "Personnaliser": return shot("personnaliser", "Fenêtre Personnaliser les fiches");
+    case "Badges": return BADGES;
+    case "Raccourcis": return `<div class="keys">
+      <div><kbd>/</kbd></div><div>Aller dans la barre de recherche</div>
+      <div><kbd>Entrée</kbd> ou <kbd>↓</kbd></div><div>Depuis la recherche : ouvrir le premier résultat</div>
+      <div><kbd>↓</kbd> <kbd>↑</kbd></div><div>Passer au résultat suivant / précédent</div>
+      <div><kbd>Ctrl</kbd> + <kbd>S</kbd></div><div>Enregistrer les modifications de la fiche</div></div>`;
+    default: return "";
+  }
+}
+function attUrl(id) { return S.att.base ? `${S.att.base}/attachments/${id}/download?auth=${encodeURIComponent(S.att.token)}` : ""; }
+function images(ids) {
+  return (ids || []).map(id => {
+    const u = attUrl(id), name = S.att.names.get(id) || "pièce jointe";
+    if (!u) return "";
+    if (/\.(pdf|docx?|xlsx?|odt|ods|zip)$/i.test(name)) return `<p><a href="${u}" target="_blank" rel="noopener">${esc(name)}</a></p>`;
+    return `<figure><img src="${u}" alt="${esc(name)}" data-zoom loading="lazy"><figcaption>${esc(name)}</figcaption></figure>`;
+  }).join("");
+}
+function legend(src) {
+  const ls = String(src || "").split("\n").map(s => s.trim()).filter(Boolean);
+  if (!ls.length) return "";
+  return `<ul class="legend">${ls.map(l => { const m = l.match(/^(\d{1,2})\s*[-—–.:)]?\s+(.*)$/); return m ? `<li><span class="pin">${m[1]}</span><span>${inline(m[2])}</span></li>` : `<li><span class="dot"></span><span>${inline(l)}</span></li>`; }).join("")}</ul>`;
+}
+function body(r) {
+  const own = images(r.Image);
+  return `<div class="md">${md(r.Contenu)}</div>${own || visual(r.Visuel) ? `<div class="vis">${own || visual(r.Visuel)}</div>` : ""}${legend(r.Legende)}`;
+}
+
+/* ---------- Affichage ---------- */
+const val = r => Object.assign({}, r, S.edits.get(r.id) || {});
+function render() {
+  const rs = S.rows.map(val);
+  $("#toc").innerHTML = `<p>Sommaire</p>` + rs.map((r, i) => `<a href="#s-${r.id}" data-goto="${r.id}"><span>${i + 1}.</span>${esc(r.Titre || "Sans titre")}</a>`).join("");
+  const hero = `<div class="hero"><div class="big" aria-hidden="true">🔎</div><div><h2>Bien utiliser le widget de recherche</h2><p>${rs.length} étapes illustrées : chercher, modifier, comparer avec e-agre et personnaliser.</p></div></div>`;
+  $("#content").innerHTML = (S.editing ? "" : hero) + rs.map((r, i) => S.editing ? editCard(r, i, rs.length) : `
+    <section class="step" id="s-${r.id}">
+      <div class="step-h"><div class="num">${i + 1}</div><h2>${esc(r.Titre || "Sans titre")}</h2></div>
+      ${body(r)}
+    </section>`).join("") + (S.editing ? `<div class="add-zone"><button class="fr-btn fr-btn--secondary fr-icon-add-line fr-btn--icon-left" data-add>Ajouter une section à la fin</button></div>` : "");
+  banner(); savebar(); spy();
+}
+function editCard(r, i, n) {
+  const e = S.edits.get(r.id) || {};
+  const cls = f => f in e ? " changed" : "";
+  return `<section class="step edit-card${S.edits.has(r.id) ? " dirty" : ""}" id="s-${r.id}" data-id="${r.id}">
+    <div class="step-h"><div class="num">${i + 1}</div><h2>${esc(r.Titre || "Sans titre")}</h2>
+      <div class="etools">
+        <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-up-s-line" title="Monter" data-move="-1" ${i === 0 ? "disabled" : ""}>Monter</button>
+        <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-down-s-line" title="Descendre" data-move="1" ${i === n - 1 ? "disabled" : ""}>Descendre</button>
+        <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line" title="Insérer une section après" data-add-after>Insérer après</button>
+        <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-delete-line" title="Supprimer la section" data-del>Supprimer</button>
+      </div></div>
+    <div class="egrid">
+      <div class="fr-input-group fr-mb-0"><label class="fr-label" for="t${r.id}">Titre</label><input class="fr-input${cls("Titre")}" id="t${r.id}" data-f="Titre" value="${esc(r.Titre)}"></div>
+      <div class="fr-select-group fr-mb-0"><label class="fr-label" for="v${r.id}">Visuel intégré</label><select class="fr-select${cls("Visuel")}" id="v${r.id}" data-f="Visuel">${[...new Set([...VISUELS, r.Visuel || "Aucun"])].map(v => `<option${(r.Visuel || "Aucun") === v ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
+        <p class="hint">${r.Image && r.Image.length ? "Une image personnelle est jointe (colonne Image) : elle remplace le visuel intégré." : "Pour mettre votre propre image, ajoutez-la dans la colonne <b>Image</b> de la table Tuto_Recherche : elle remplacera ce visuel."}</p></div>
+      <div class="fr-input-group fr-mb-0 full"><label class="fr-label" for="c${r.id}">Texte</label><textarea class="fr-input${cls("Contenu")}" id="c${r.id}" data-f="Contenu">${esc(r.Contenu)}</textarea>
+        <p class="hint">Mise en forme : <code>**gras**</code>, <code>*italique*</code>, <code>- liste</code>, <code>1. liste numérotée</code>, <code>&gt; astuce</code>, <code>!&gt; attention</code>, <code>[[Ctrl]]</code> pour une touche, <code>\`code\`</code>, <code>[lien](https://…)</code>, <code>### sous-titre</code>.</p></div>
+      <div class="fr-input-group fr-mb-0 full leg"><label class="fr-label" for="l${r.id}">Légende de l'image</label><textarea class="fr-input${cls("Legende")}" id="l${r.id}" data-f="Legende">${esc(r.Legende)}</textarea>
+        <p class="hint">Une ligne par repère. Une ligne commençant par un numéro (« 1 Barre de recherche ») affiche une pastille rouge correspondant à la capture.</p></div>
+    </div>
+    <div class="preview"><p class="lab">Aperçu</p><div data-prev>${body(r)}</div></div>
+  </section>`;
+}
+function banner() {
+  const b = $("#banner");
+  if (!S.exists) {
+    b.hidden = false;
+    b.innerHTML = `<div class="fr-alert fr-alert--info"><h3 class="fr-alert__title">Tutoriel pas encore enregistré dans ce document</h3>
+      <p>Vous voyez le contenu par défaut. Pour que <b>chaque personne ayant accès à ce Grist puisse le modifier</b>, créez la table <code>${T}</code> : le texte y sera copié, une ligne par étape.</p>
+      <button class="fr-btn fr-btn--sm fr-mt-1w fr-icon-add-line fr-btn--icon-left" id="init">Créer la table ${T}</button></div>`;
+    $("#init").onclick = init;
+  } else if (S.editing) {
+    b.hidden = false;
+    b.innerHTML = `<div class="fr-alert fr-alert--info fr-alert--sm"><p>Mode modification : changez le texte, puis <b>Enregistrer</b>. Vous pouvez aussi tout modifier directement dans la table <code>${T}</code> (colonnes Ordre, Titre, Contenu, Visuel, Image, Legende).</p></div>`;
+  } else b.hidden = true;
+  $("#editBtn").textContent = S.editing ? "Terminer" : "Modifier le tutoriel";
+  $("#editBtn").className = `fr-btn fr-btn--sm ${S.editing ? "" : "fr-btn--secondary "}fr-icon-${S.editing ? "close" : "edit"}-line fr-btn--icon-left`;
+}
+function savebar() {
+  const n = S.edits.size;
+  $("#savebar").hidden = !n; $("#ndirty").textContent = n;
+}
+function spy() {
+  const secs = $$(".step"); if (!secs.length) return;
+  let cur = secs[0];
+  for (const s of secs) if (s.getBoundingClientRect().top < 140) cur = s;
+  $$(".toc a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + cur.id));
+}
+
+/* ---------- Données ---------- */
+function attIds(v) { return Array.isArray(v) ? (v[0] === "L" ? v.slice(1) : v).filter(x => typeof x === "number") : []; }
+function text(v) { return v == null || (Array.isArray(v) && v[0] === "E") ? "" : String(v); }
+async function load() {
+  $("#stepmsg").textContent = "Lecture des tables";
+  const tables = await withTimeout(grist.docApi.listTables(), 10000, "liste des tables");
+  S.exists = tables.includes(T);
+  if (!S.exists) { S.rows = DEFAULTS.map((d, i) => Object.assign({ id: -(i + 1), Ordre: i + 1, Image: [] }, d)); return; }
+  $("#stepmsg").textContent = `Lecture de ${T}`;
+  const raw = await withTimeout(grist.docApi.fetchTable(T), 20000, `lecture de ${T}`);
+  const ids = raw.id || [];
+  S.rows = ids.map((id, i) => ({
+    id, Ordre: typeof (raw.Ordre || [])[i] === "number" ? raw.Ordre[i] : i + 1,
+    Titre: text((raw.Titre || [])[i]), Contenu: text((raw.Contenu || [])[i]), Visuel: text((raw.Visuel || [])[i]) || "Aucun",
+    Image: attIds((raw.Image || [])[i]), Legende: text((raw.Legende || [])[i])
+  })).sort((a, b) => a.Ordre - b.Ordre || a.id - b.id);
+  for (const id of [...S.edits.keys()]) if (!S.rows.some(r => r.id === id)) S.edits.delete(id);
+  if (S.rows.some(r => r.Image.length)) {
+    try {
+      const tk = await withTimeout(grist.docApi.getAccessToken({ readOnly: true }), 8000, "jeton des pièces jointes");
+      S.att.base = tk.baseUrl; S.att.token = tk.token;
+      const a = await withTimeout(grist.docApi.fetchTable("_grist_Attachments"), 8000, "pièces jointes");
+      (a.id || []).forEach((id, i) => S.att.names.set(id, a.fileName[i]));
+    } catch (e) { console.warn(e); }
+  }
+}
+async function refresh(keepScroll = true) {
+  const y = window.scrollY;
+  await load(); render();
+  if (keepScroll) window.scrollTo(0, y);
+}
+async function act(actions, ok) {
+  if (S.busy) return null;
+  S.busy = true;
+  try { const r = await withTimeout(grist.docApi.applyUserActions(actions), 20000, "enregistrement"); if (ok) toast(ok); return r || {}; }
+  catch (e) { alert("Enregistrement impossible : " + (e.message || e) + "\n\nVérifiez que le widget a l'« Accès complet au document » et que vous pouvez modifier ce document."); return null; }
+  finally { S.busy = false; }
+}
+async function init() {
+  const cols = FIELDS.map(id => ({ id, type: { Ordre: "Numeric", Image: "Attachments", Visuel: "Choice" }[id] || "Text", isFormula: false }));
+  const r = await act([
+    ["AddTable", T, cols],
+    ["ModifyColumn", T, "Contenu", { widgetOptions: JSON.stringify({ widget: "Markdown", wrap: true }) }],
+    ["ModifyColumn", T, "Legende", { widgetOptions: JSON.stringify({ wrap: true }) }],
+    ["ModifyColumn", T, "Visuel", { widgetOptions: JSON.stringify({ choices: VISUELS }) }],
+    ["BulkAddRecord", T, DEFAULTS.map(() => null), {
+      Ordre: DEFAULTS.map((_, i) => i + 1), Titre: DEFAULTS.map(d => d.Titre), Contenu: DEFAULTS.map(d => d.Contenu),
+      Visuel: DEFAULTS.map(d => d.Visuel), Legende: DEFAULTS.map(d => d.Legende)
+    }]
+  ], `Table ${T} créée : le tutoriel est maintenant modifiable`);
+  if (r) await refresh(false);
+}
+async function save() {
+  if (!S.edits.size) return;
+  const acts = [...S.edits].map(([id, f]) => ["UpdateRecord", T, id, f]);
+  if (await act(acts, "Tutoriel enregistré")) { S.edits.clear(); await refresh(); }
+}
+async function addAfter(id) {
+  const i = id == null ? S.rows.length - 1 : S.rows.findIndex(r => r.id === id);
+  const a = S.rows[i], b = S.rows[i + 1];
+  const ordre = !a ? 1 : !b ? a.Ordre + 1 : (a.Ordre + b.Ordre) / 2;
+  const r = await act([["AddRecord", T, null, { Ordre: ordre, Titre: "Nouvelle section", Contenu: "Votre texte ici.", Visuel: "Aucun" }]], "Section ajoutée");
+  if (!r) return;
+  await refresh();
+  const nid = r.retValues && r.retValues[0];
+  const el = nid && $(`#s-${nid}`);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); $("input", el).select(); }
+}
+async function move(id, d) {
+  const i = S.rows.findIndex(r => r.id === id), j = i + d;
+  if (j < 0 || j >= S.rows.length) return;
+  const order = S.rows.map(r => r.id); [order[i], order[j]] = [order[j], order[i]];
+  if (await act([["BulkUpdateRecord", T, order, { Ordre: order.map((_, k) => k + 1) }]])) {
+    await refresh(false);
+    $(`#s-${id}`)?.scrollIntoView({ block: "center" });
+  }
+}
+async function del(id) {
+  const r = S.rows.find(x => x.id === id);
+  if (!confirm(`Supprimer la section « ${r ? r.Titre : id} » ?\n(Elle peut être restaurée avec Ctrl+Z dans Grist.)`)) return;
+  S.edits.delete(id);
+  if (await act([["RemoveRecord", T, id]], "Section supprimée")) await refresh();
+}
+
+/* ---------- Événements ---------- */
+$("#editBtn").onclick = () => {
+  if (!S.exists) { toast(`Créez d'abord la table ${T}`); $("#init")?.focus(); return; }
+  if (S.editing && S.edits.size && !confirm("Des modifications ne sont pas enregistrées. Les abandonner ?")) return;
+  if (S.editing) S.edits.clear();
+  S.editing = !S.editing; render(); window.scrollTo(0, 0);
+};
+$("#reload").onclick = () => refresh().then(() => toast("Tutoriel relu"));
+$("#save").onclick = save;
+$("#cancel").onclick = () => { S.edits.clear(); render(); };
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && S.edits.size) { e.preventDefault(); save(); } });
+const prevTimers = new Map();
+$("#content").addEventListener("input", e => {
+  const f = e.target.dataset.f, card = e.target.closest("[data-id]");
+  if (!f || !card) return;
+  const id = +card.dataset.id, orig = S.rows.find(r => r.id === id);
+  const ed = Object.assign({}, S.edits.get(id));
+  if (e.target.value === (orig[f] || (f === "Visuel" ? "Aucun" : ""))) delete ed[f]; else ed[f] = e.target.value;
+  if (Object.keys(ed).length) S.edits.set(id, ed); else S.edits.delete(id);
+  e.target.classList.toggle("changed", f in ed);
+  card.classList.toggle("dirty", S.edits.has(id));
+  if (f === "Titre") { $(".step-h h2", card).textContent = e.target.value || "Sans titre"; const a = $(`.toc a[data-goto="${id}"]`); if (a) a.lastChild.textContent = e.target.value || "Sans titre"; }
+  clearTimeout(prevTimers.get(id));
+  prevTimers.set(id, setTimeout(() => { $("[data-prev]", card).innerHTML = body(val(orig)); }, 250));
+  savebar();
+});
+$("#content").addEventListener("change", e => { if (e.target.tagName === "SELECT") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+$("#content").addEventListener("click", e => {
+  const z = e.target.closest("[data-zoom]");
+  if (z) { const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img src="${z.src}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); return; }
+  const card = e.target.closest("[data-id]"), id = card ? +card.dataset.id : null;
+  if (e.target.closest("[data-move]")) move(id, +e.target.closest("[data-move]").dataset.move);
+  else if (e.target.closest("[data-del]")) del(id);
+  else if (e.target.closest("[data-add-after]")) addAfter(id);
+  else if (e.target.closest("[data-add]")) addAfter(null);
+});
+$("#toc").addEventListener("click", e => {
+  const a = e.target.closest("[data-goto]"); if (!a) return;
+  e.preventDefault(); $(`#s-${a.dataset.goto}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $(".lightbox")?.remove(); });
+window.addEventListener("scroll", () => requestAnimationFrame(spy), { passive: true });
+
+/* ---------- Démarrage ---------- */
+async function start() {
+  if (window.self === window.top) installDemo();
+  if (!window.grist || !grist.docApi) throw new Error("La bibliothèque Grist (grist-plugin-api.js) n'a pas pu être chargée.");
+  grist.ready({ requiredAccess: "full" });
+  /* Si la table Tuto_Recherche est choisie comme source de données, le tutoriel se met à jour tout seul. */
+  let tm;
+  grist.onRecords(() => {
+    clearTimeout(tm);
+    tm = setTimeout(() => { if (S.busy) return; if (S.editing && S.edits.size) { S.needReload = true; return; } refresh().catch(console.warn); }, 400);
+  });
+  await load();
+  render();
+  $("#loading").hidden = true;
+}
+start().catch(e => { const el = $("#loading"); el.innerHTML = '<div class="fr-alert fr-alert--error" style="max-width:620px;margin:auto;text-align:left"><h3 class="fr-alert__title">Le tutoriel n\'a pas pu démarrer</h3><p></p><p class="fr-text--sm">Vérifiez que le widget a l\'« Accès complet au document ».</p></div>'; el.querySelector("p").textContent = e.message || String(e); });
+
+/* ---------- Mode démonstration (fichier ouvert hors de Grist) ---------- */
+function installDemo() {
+  const tables = {};
+  let next = 1;
+  $("#sub").textContent = "Mode démonstration — hors de Grist, rien n'est enregistré";
+  window.grist = {
+    ready() {}, onRecords() {},
+    docApi: {
+      async listTables() { return Object.keys(tables); },
+      async fetchTable(t) {
+        const tb = tables[t]; if (!tb) throw new Error("Table inconnue " + t);
+        const out = { id: tb.rows.map(r => r.id) };
+        for (const c of tb.cols) out[c] = tb.rows.map(r => r[c] ?? null);
+        return out;
+      },
+      async getAccessToken() { return { token: "demo", baseUrl: "" }; },
+      async applyUserActions(acts) {
+        const ret = [];
+        for (const [a, t, x, y] of acts) {
+          if (a === "AddTable") { tables[t] = { cols: x.map(c => c.id), rows: [] }; ret.push(null); }
+          else if (a === "ModifyColumn") ret.push(null);
+          else if (a === "BulkAddRecord") { const ids = x.map(() => next++); ids.forEach((id, i) => { const r = { id }; for (const k in y) r[k] = y[k][i]; tables[t].rows.push(r); }); ret.push(ids); }
+          else if (a === "AddRecord") { const id = next++; tables[t].rows.push(Object.assign({ id }, y)); ret.push(id); }
+          else if (a === "UpdateRecord") { Object.assign(tables[t].rows.find(r => r.id === x), y); ret.push(null); }
+          else if (a === "BulkUpdateRecord") { x.forEach((id, i) => { const r = tables[t].rows.find(r => r.id === id); for (const k in y) r[k] = y[k][i]; }); ret.push(null); }
+          else if (a === "RemoveRecord") { tables[t].rows = tables[t].rows.filter(r => r.id !== x); ret.push(null); }
+          else throw new Error("Action non simulée : " + a);
+        }
+        return { retValues: ret };
+      }
+    }
+  };
+}
+</script>
+</body>
+</html>

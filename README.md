@@ -3,6 +3,7 @@
 | Fichier | Description |
 |---|---|
 | `recherche-agrements.html` | **Recherche** agréments et entreprises (DSFR) : recherche par numéro, nom, SIREN ou adresse, puis modification de la fiche choisie |
+| `tuto-recherche.html` | **Tutoriel illustré** du widget de recherche, modifiable : son texte est stocké dans la table `Tuto_Recherche` (créée en un clic). Généré par `tuto-recherche/build.py` à partir de `tuto-recherche/tuto-src.html` et des captures `tuto-recherche/img/` |
 | `pilote-agrements.html` | **Pilote** — poste de pilotage des agréments (DSFR) : tableau de bord, fiche 360° modifiable, création, événements, explorateur de tables |
 | `erp-sap.html` | ERP intégré « façon SAP » (ventes, achats, stocks, comptabilité) |
 | `annuaire-adresses.html` | Annuaire d'adresses géocodées (BAN) |
