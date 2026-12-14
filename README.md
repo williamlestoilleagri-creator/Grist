@@ -2,6 +2,7 @@
 
 | Fichier | Description |
 |---|---|
+| `recherche-agrements.html` | **Recherche** agréments et entreprises (DSFR) : recherche par numéro, nom, SIREN ou adresse, puis modification de la fiche choisie |
 | `pilote-agrements.html` | **Pilote** — poste de pilotage des agréments (DSFR) : tableau de bord, fiche 360° modifiable, création, événements, explorateur de tables |
 | `erp-sap.html` | ERP intégré « façon SAP » (ventes, achats, stocks, comptabilité) |
 | `annuaire-adresses.html` | Annuaire d'adresses géocodées (BAN) |

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recherche — Agréments et entreprises</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/dsfr.min.css" />
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+/* Icônes DSFR intégrées */
+.fr-icon-arrow-go-back-line:before,.fr-icon-arrow-go-back-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m5.828 7 2.536 2.536L6.95 10.95 2 6l4.95-4.95 1.414 1.414L5.828 5H13a8 8 0 1 1 0 16H4v-2h9a6 6 0 1 0 0-12H5.828Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m5.828 7 2.536 2.536L6.95 10.95 2 6l4.95-4.95 1.414 1.414L5.828 5H13a8 8 0 1 1 0 16H4v-2h9a6 6 0 1 0 0-12H5.828Z%22/%3E%3C/svg%3E")}
+.fr-icon-arrow-left-line:before,.fr-icon-arrow-left-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E %3Cpath fill-rule=%22evenodd%22 clip-rule=%22evenodd%22 d=%22M7.828 11H20V13H7.828L13.192 18.364L11.778 19.778L4 12L11.778 4.22205L13.192 5.63605L7.828 11Z%22 fill=%22black%22/%3E %3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E %3Cpath fill-rule=%22evenodd%22 clip-rule=%22evenodd%22 d=%22M7.828 11H20V13H7.828L13.192 18.364L11.778 19.778L4 12L11.778 4.22205L13.192 5.63605L7.828 11Z%22 fill=%22black%22/%3E %3C/svg%3E")}
+.fr-icon-arrow-right-s-line:before,.fr-icon-arrow-right-s-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m13.172 12-4.95-4.95 1.414-1.414L16 12l-6.364 6.364-1.414-1.414 4.95-4.95Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m13.172 12-4.95-4.95 1.414-1.414L16 12l-6.364 6.364-1.414-1.414 4.95-4.95Z%22/%3E%3C/svg%3E")}
+.fr-icon-award-line:before,.fr-icon-award-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M12 1.001a8 8 0 0 1 5 14.245v6.871a.5.5 0 0 1-.757.429L12 20l-4.243 2.546a.5.5 0 0 1-.757-.43v-6.87a8 8 0 0 1 5-14.245Zm3 15.417A7.978 7.978 0 0 1 12 17a7.978 7.978 0 0 1-3-.582v3.05l3-1.8 3 1.8v-3.05ZM12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M12 1.001a8 8 0 0 1 5 14.245v6.871a.5.5 0 0 1-.757.429L12 20l-4.243 2.546a.5.5 0 0 1-.757-.43v-6.87a8 8 0 0 1 5-14.245Zm3 15.417A7.978 7.978 0 0 1 12 17a7.978 7.978 0 0 1-3-.582v3.05l3-1.8 3 1.8v-3.05ZM12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z%22/%3E%3C/svg%3E")}
+.fr-icon-building-line:before,.fr-icon-building-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M14 3a1 1 0 0 1 1 1v15h4v-8h-2V9h3a1 1 0 0 1 1 1v9h2v2H1v-2h2V4a1 1 0 0 1 1-1h10Zm-1 2H5v14h8V5Zm-2 6v2H7v-2h4Zm0-4v2H7V7h4Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M14 3a1 1 0 0 1 1 1v15h4v-8h-2V9h3a1 1 0 0 1 1 1v9h2v2H1v-2h2V4a1 1 0 0 1 1-1h10Zm-1 2H5v14h8V5Zm-2 6v2H7v-2h4Zm0-4v2H7V7h4Z%22/%3E%3C/svg%3E")}
+.fr-icon-close-line:before,.fr-icon-close-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m12 10.6 4.95-4.96 1.4 1.4L13.42 12l4.96 4.95-1.4 1.4L12 13.42l-4.95 4.96-1.4-1.4L10.58 12 5.63 7.05l1.4-1.4z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m12 10.6 4.95-4.96 1.4 1.4L13.42 12l4.96 4.95-1.4 1.4L12 13.42l-4.95 4.96-1.4-1.4L10.58 12 5.63 7.05l1.4-1.4z%22/%3E%3C/svg%3E")}
+.fr-icon-edit-line:before,.fr-icon-edit-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M6.414 16 16.556 5.858l-1.414-1.414L5 14.586V16h1.414Zm.829 2H3v-4.243L14.435 2.322a1 1 0 0 1 1.414 0l2.829 2.829a1 1 0 0 1 0 1.414L7.243 18ZM3 20h18v2H3v-2Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M6.414 16 16.556 5.858l-1.414-1.414L5 14.586V16h1.414Zm.829 2H3v-4.243L14.435 2.322a1 1 0 0 1 1.414 0l2.829 2.829a1 1 0 0 1 0 1.414L7.243 18ZM3 20h18v2H3v-2Z%22/%3E%3C/svg%3E")}
+.fr-icon-mail-line:before,.fr-icon-mail-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M3 3h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm17 4.238-7.928 7.1L4 7.216V19h16V7.238ZM4.511 5l7.55 6.662L19.502 5H4.511Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M3 3h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm17 4.238-7.928 7.1L4 7.216V19h16V7.238ZM4.511 5l7.55 6.662L19.502 5H4.511Z%22/%3E%3C/svg%3E")}
+.fr-icon-refresh-line:before,.fr-icon-refresh-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M5.46 4.43a10 10 0 0 1 14.73 13.3L17 12.01h3A8 8 0 0 0 6.46 6.23l-1-1.8zm13.08 15.14A10 10 0 0 1 3.8 6.27L7 11.99H4a8 8 0 0 0 13.54 5.77l1 1.8z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M5.46 4.43a10 10 0 0 1 14.73 13.3L17 12.01h3A8 8 0 0 0 6.46 6.23l-1-1.8zm13.08 15.14A10 10 0 0 1 3.8 6.27L7 11.99H4a8 8 0 0 0 13.54 5.77l1 1.8z%22/%3E%3C/svg%3E")}
+.fr-icon-save-line:before,.fr-icon-save-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M7 19v-6h10v6h2V7.83L16.17 5H5v14h2zM4 3h13l4 4v13c0 .55-.45 1-1 1H4c-.55 0-1-.45-1-1V4c0-.55.45-1 1-1zm5 12v4h6v-4H9z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M7 19v-6h10v6h2V7.83L16.17 5H5v14h2zM4 3h13l4 4v13c0 .55-.45 1-1 1H4c-.55 0-1-.45-1-1V4c0-.55.45-1 1-1zm5 12v4h6v-4H9z%22/%3E%3C/svg%3E")}
+.fr-icon-search-line:before,.fr-icon-search-line:after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m18.031 16.617 4.283 4.282-1.415 1.415-4.282-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617Zm-2.006-.742A6.977 6.977 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.977 6.977 0 0 0 4.875-1.975l.15-.15Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m18.031 16.617 4.283 4.282-1.415 1.415-4.282-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617Zm-2.006-.742A6.977 6.977 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.977 6.977 0 0 0 4.875-1.975l.15-.15Z%22/%3E%3C/svg%3E")}
+
+  :root { --search-ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22m18.031 16.617 4.283 4.282-1.415 1.415-4.282-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617Zm-2.006-.742A6.977 6.977 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.977 6.977 0 0 0 4.875-1.975l.15-.15Z%22/%3E%3C/svg%3E"); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--background-alt-grey); color: var(--text-default-grey); font-size: 14px; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* Barre de recherche */
+  .bar { background: var(--background-default-grey); border-bottom: 1px solid var(--border-default-grey); padding: 12px 16px; display: grid; gap: 8px; }
+  .search { position: relative; }
+  .search::before { content: ""; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px;
+    background-color: var(--text-mention-grey); -webkit-mask: var(--search-ico) center/contain no-repeat; mask: var(--search-ico) center/contain no-repeat; }
+  .search .fr-input { padding-left: 42px; font-size: 16px; margin: 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+  .meta { color: var(--text-mention-grey); font-size: 12.5px; }
+  .chip { border: 1px solid var(--border-default-grey); background: var(--background-default-grey); border-radius: 16px; padding: 2px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text-default-grey); }
+  .chip:hover { border-color: var(--background-action-high-blue-france); }
+  .chip[aria-pressed="true"] { background: var(--background-action-high-blue-france); border-color: var(--background-action-high-blue-france); color: var(--text-inverted-grey); }
+
+  /* Mise en page */
+  .main { flex: 1; display: grid; grid-template-columns: minmax(280px, 400px) 1fr; overflow: hidden; }
+  .results { overflow: auto; background: var(--background-default-grey); border-right: 1px solid var(--border-default-grey); }
+  .fiche { overflow: auto; padding: 16px 20px 40px; }
+  .back { display: none; }
+  @media (max-width: 760px) {
+    .main { grid-template-columns: 1fr; }
+    .main.sel .results { display: none; }
+    .main:not(.sel) .fiche { display: none; }
+    .back { display: inline-flex; }
+  }
+
+  /* Résultats */
+  .grp { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-mention-grey);
+    padding: 10px 14px 4px; position: sticky; top: 0; background: var(--background-default-grey); z-index: 1; }
+  .item { padding: 10px 14px 10px 16px; border-bottom: 1px solid var(--border-default-grey); cursor: pointer; position: relative; outline: none; display: flex; gap: 10px; }
+  .item:hover { background: var(--background-contrast-grey); }
+  .item.active { background: var(--background-action-low-blue-france); }
+  .item.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--background-action-high-blue-france); }
+  .item:focus-visible { box-shadow: inset 0 0 0 2px #0a76f6; }
+  .item .ico { color: var(--text-action-high-blue-france); flex: none; }
+  .item.ent .ico { color: var(--green-menthe-sun-373-moon-652); }
+  .item-t { font-weight: 700; color: var(--text-title-grey); }
+  .item-s { font-size: 12.5px; color: var(--text-mention-grey); margin-top: 1px; }
+  mark { background: #fceeac; color: inherit; padding: 0 1px; }
+  .empty { padding: 36px 16px; text-align: center; color: var(--text-mention-grey); }
+
+  /* Fiche */
+  .head { background: var(--background-default-grey); border: 1px solid var(--border-default-grey); border-top: 4px solid var(--background-action-high-blue-france);
+    padding: 14px 18px; margin-bottom: 14px; }
+  .head.ent { border-top-color: var(--green-menthe-main-548); }
+  .head h2 { margin: 2px 0 4px; font-size: 24px; }
+  .card { background: var(--background-default-grey); border: 1px solid var(--border-default-grey); padding: 14px 18px; margin-bottom: 14px; }
+  .card h3 { font-size: 15px; margin: 0 0 10px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 18px; }
+  .form .wide { grid-column: 1 / -1; }
+  .form .fr-input-group { margin: 0; }
+  .form .fr-label { font-size: 13px; }
+  .form .fr-input, .form .fr-select { margin-top: 4px; }
+  .f.changed .fr-input, .f.changed .fr-select, .f.changed .checks { box-shadow: inset 0 -2px 0 0 var(--text-default-warning); background-color: var(--background-contrast-warning); }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px; margin-top: 4px; background: var(--background-contrast-grey); box-shadow: inset 0 -2px 0 0 var(--border-plain-grey); }
+  .checks label { display: flex; gap: 5px; align-items: center; font-size: 13px; }
+  .ro { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; }
+  .ro .l { font-size: 12px; color: var(--text-mention-grey); }
+  .ro .v { white-space: pre-line; word-break: break-word; }
+  .nil { color: var(--text-mention-grey); }
+  .tagl { display: inline-block; background: var(--background-action-low-blue-france); color: var(--text-action-high-blue-france); border-radius: 12px; padding: 0 8px; margin: 1px 2px 1px 0; font-size: 12px; }
+  .savebar { position: sticky; bottom: 0; background: var(--background-default-grey); border: 1px solid var(--border-default-grey);
+    padding: 10px 14px; display: flex; gap: 8px; align-items: center; box-shadow: 0 -4px 12px rgba(0,0,0,.08); z-index: 5; }
+  .savebar[hidden], [hidden] { display: none !important; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lnk { border: 1px solid var(--border-default-grey); background: var(--background-default-grey); padding: 6px 10px; cursor: pointer; font: inherit; text-align: left; color: inherit; }
+  .lnk:hover { border-color: var(--background-action-high-blue-france); }
+  .lnk b { display: block; }
+  .hint { font-size: 12px; color: var(--text-mention-grey); }
+
+  .toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 100; width: min(400px, 90vw); }
+  .toasts .fr-alert { background: var(--background-default-grey); box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  .loading { padding: 60px 20px; text-align: center; color: var(--text-mention-grey); grid-column: 1 / -1; }
+  .spin { width: 34px; height: 34px; border: 4px solid var(--border-default-grey); border-top-color: var(--background-action-high-blue-france); border-radius: 50%; animation: sp 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <div class="search"><input id="q" class="fr-input" type="search" autocomplete="off"
+      placeholder="N° d'agrément, nom d'entreprise, SIREN, adresse, commune…" aria-label="Rechercher"></div>
+    <div class="row">
+      <button class="chip" data-k="" aria-pressed="true">Tout</button>
+      <button class="chip" data-k="agr" aria-pressed="false">Agréments</button>
+      <button class="chip" data-k="ent" aria-pressed="false">Entreprises</button>
+      <span class="meta grow" id="count"></span>
+      <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-refresh-line" id="refresh" title="Actualiser les données">Actualiser</button>
+    </div>
+  </div>
+  <div class="main" id="main">
+    <div class="loading" id="loading"><div class="spin"></div>Chargement des données…<div class="meta" id="step"></div></div>
+    <div class="results" id="results" role="listbox" aria-label="Résultats" hidden></div>
+    <div class="fiche" id="fiche" hidden></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* Toute erreur au démarrage est affichée au lieu de rester sur « Chargement » */
+(function () {
+  function show(msg) {
+    var el = document.getElementById("loading");
+    if (!el || el.hidden) return;
+    el.innerHTML = '<div class="fr-alert fr-alert--error" style="max-width:620px;margin:auto;text-align:left"><h3 class="fr-alert__title">Le widget n\'a pas pu démarrer</h3><p></p></div>';
+    el.querySelector("p").textContent = msg;
+  }
+  window.addEventListener("error", function (e) { show("Erreur : " + (e.message || e.error)); });
+  window.addEventListener("unhandledrejection", function (e) { show("Erreur : " + ((e.reason && e.reason.message) || e.reason)); });
+})();
+</script>
+<script>
+"use strict";
+const AGR = "DATA_Agrement", ENT = "DATA_Entreprise";
+
+/* Structure de secours, utilisée si Grist ne fournit pas ses métadonnées. « = » : formule. */
+const SCHEMA = {
+  DATA_Agrement: "Numero_d_agrement Text|SIREN Ref:DATA_Entreprise|ETAT Choice|Duree Choice|Suivi_par Choice|Contact_DRAAF Choice|Date_de_contrat Date|Date_de_certificat Date|Date_envoi Date|Perimetre2 ChoiceList|UUID Text|=Date_d_approbation_RESYTAL Date|=Date_de_fin_d_approbation Date|=Libelle_de_l_entreprise Text|=SIREN_Localite Text|=SIREN_Adresse Text|=SIREN_Code_Postal Text|=SIREN_Contact Text|=Statut Choice|=Nombre_d_agrement_par_SIREN Text|=Duplica_dans_Numero_d_agrement Bool|=Duplica_dans_Libelle_de_l_entreprise Bool|=Commentaires_SRAL Any",
+  DATA_Entreprise: "SIREN Text|Libelle Text|Statut Choice|Contact Text|Adresse Text|Code_Postal Text|Localite Text|Date_de_creation Date|Date_de_cessation Date|A Bool|=Statuts_RESYTAL Text|=DATA_RESYTAL_Entreprise_SIREN_NUMAGRIN_ENT_ Text|=Duplica_dans_SIREN Bool"
+};
+/* Champs affichés en premier dans chaque fiche */
+const FIRST = {
+  DATA_Agrement: ["Numero_d_agrement", "SIREN", "ETAT", "Duree", "Suivi_par", "Contact_DRAAF", "Date_de_contrat", "Date_de_certificat", "Date_envoi", "Perimetre2"],
+  DATA_Entreprise: ["SIREN", "Libelle", "Statut", "Contact", "Adresse", "Code_Postal", "Localite", "Date_de_creation", "Date_de_cessation"]
+};
+
+const S = { meta: {}, data: {}, byId: {}, agrByEnt: new Map(), kind: "", q: "", sel: null, visible: [], bound: null, fallback: false, last: null };
+
+/* ---------- Utilitaires ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+const fold = v => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const norm = v => fold(v).trim();
+const toISO = s => typeof s === "number" ? new Date(s * 1000).toISOString().slice(0, 10) : "";
+const fromISO = s => s ? Date.parse(s + "T00:00:00Z") / 1000 : null;
+const fmtDate = s => typeof s === "number" ? new Date(s * 1000).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : "";
+const rows = t => S.data[t] || [];
+const rec = (t, id) => (S.byId[t] && S.byId[t].get(id)) || null;
+const colMeta = (t, c) => S.meta[t] && S.meta[t].cols[c];
+function withTimeout(p, ms, what) {
+  let tm;
+  return Promise.race([p, new Promise((_, rej) => { tm = setTimeout(() => rej(new Error(`Grist ne répond pas (${what}) après ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(tm));
+}
+function step(m) { const el = $("#step"); if (el) el.textContent = m; }
+function highlight(text, q) {
+  const src = String(text ?? ""); const terms = norm(q).split(/\s+/).filter(Boolean);
+  if (!terms.length) return esc(src);
+  const f = fold(src); if (f.length !== src.length) return esc(src);
+  const on = new Array(src.length).fill(false);
+  for (const t of terms) { let i = f.indexOf(t); while (i >= 0) { for (let k = i; k < i + t.length; k++) on[k] = true; i = f.indexOf(t, i + t.length); } }
+  let out = "", open = false;
+  for (let i = 0; i < src.length; i++) { if (on[i] !== open) { out += on[i] ? "<mark>" : "</mark>"; open = on[i]; } out += esc(src[i]); }
+  return out + (open ? "</mark>" : "");
+}
+function toast(msg, type = "success", action) {
+  const el = document.createElement("div");
+  el.className = `fr-alert fr-alert--${type} fr-alert--sm`;
+  el.innerHTML = `<p>${esc(msg)} ${action ? `<button class="fr-link" data-a>${esc(action.label)}</button>` : ""}</p><button class="fr-btn--close fr-btn" title="Fermer">Fermer</button>`;
+  const box = $("#toasts"); box.appendChild(el); while (box.children.length > 3) box.firstElementChild.remove();
+  const kill = () => el.remove();
+  el.querySelector(".fr-btn--close").onclick = kill;
+  if (action) el.querySelector("[data-a]").onclick = () => { kill(); action.run(); };
+  setTimeout(kill, action ? 9000 : 4000);
+}
+
+/* ---------- Chargement ---------- */
+function colDef(colId, type, isFormula, pos, label, choices) {
+  return { colId, type, isFormula, pos, label: label || colId.replace(/_/g, " "), choices: choices || [],
+    refTable: type.startsWith("Ref:") ? type.slice(4) : null };
+}
+async function loadMeta() {
+  try {
+    step("Lecture de la structure…");
+    const t = await withTimeout(grist.docApi.fetchTable("_grist_Tables"), 10000, "structure des tables");
+    const c = await withTimeout(grist.docApi.fetchTable("_grist_Tables_column"), 10000, "structure des colonnes");
+    const tid = {}; t.id.forEach((id, i) => { if ([AGR, ENT].includes(t.tableId[i])) tid[id] = t.tableId[i]; });
+    const meta = {};
+    c.id.forEach((id, i) => {
+      const table = tid[c.parentId[i]]; const colId = c.colId[i];
+      if (!table || colId === "manualSort" || colId.startsWith("gristHelper_")) return;
+      let wo = {}; try { wo = JSON.parse(c.widgetOptions[i] || "{}"); } catch (e) {}
+      meta[table] = meta[table] || { cols: {}, order: [] };
+      meta[table].cols[colId] = colDef(colId, c.type[i] || "Any", !!(c.isFormula[i] && c.formula[i]), c.parentPos ? c.parentPos[i] : i, c.label[i], wo.choices);
+    });
+    for (const k of Object.keys(meta)) meta[k].order = Object.values(meta[k].cols).sort((a, b) => a.pos - b.pos).map(x => x.colId);
+    if (!meta[AGR] || !meta[ENT]) throw new Error("Tables DATA_Agrement / DATA_Entreprise introuvables dans la structure");
+    S.meta = meta; S.fallback = false;
+  } catch (e) {
+    console.warn("Structure de secours utilisée :", e);
+    S.fallback = true; S.meta = {};
+    for (const t of [AGR, ENT]) {
+      S.meta[t] = { cols: {}, order: [] };
+      SCHEMA[t].split("|").forEach((spec, i) => { const f = spec.startsWith("="); const [c, type] = spec.replace(/^=/, "").split(" "); S.meta[t].cols[c] = colDef(c, type, f, i); S.meta[t].order.push(c); });
+    }
+  }
+}
+async function loadData() {
+  for (const t of [AGR, ENT]) {
+    step(`Lecture de ${t}…`);
+    const raw = await withTimeout(grist.docApi.fetchTable(t), 30000, `lecture de ${t}`);
+    const keys = Object.keys(raw);
+    const list = raw.id.map((id, i) => { const r = { id }; for (const k of keys) r[k] = raw[k][i]; return r; });
+    S.data[t] = list; S.byId[t] = new Map(list.map(r => [r.id, r]));
+    if (S.fallback) {
+      const m = S.meta[t];
+      for (const k of keys) if (k !== "id" && k !== "manualSort" && !k.startsWith("gristHelper_") && !m.cols[k]) { m.cols[k] = colDef(k, "Any", true, m.order.length); m.order.push(k); }
+      for (const c of m.order) {
+        const cm = m.cols[c];
+        if (cm.type === "Choice") cm.choices = [...new Set(list.map(r => r[c]).filter(v => typeof v === "string" && v))].sort((a, b) => a.localeCompare(b, "fr"));
+        if (cm.type === "ChoiceList") cm.choices = [...new Set(list.flatMap(r => Array.isArray(r[c]) ? r[c].slice(1) : []))].sort((a, b) => a.localeCompare(b, "fr"));
+      }
+    }
+  }
+  S.agrByEnt = new Map();
+  for (const a of rows(AGR)) if (a.SIREN) { if (!S.agrByEnt.has(a.SIREN)) S.agrByEnt.set(a.SIREN, []); S.agrByEnt.get(a.SIREN).push(a); }
+  // Texte de recherche de chaque fiche
+  for (const e of rows(ENT)) e._s = norm([e.SIREN, e.Libelle, e.Adresse, e.Code_Postal, e.Localite, e.Contact, e.Statut].join(" "));
+  for (const a of rows(AGR)) {
+    const e = rec(ENT, a.SIREN) || {};
+    a._s = norm([a.Numero_d_agrement, a.ETAT, a.Suivi_par, a.Libelle_de_l_entreprise, a.SIREN_Localite, a.SIREN_Adresse,
+      e.SIREN, e.Libelle, e.Adresse, e.Code_Postal, e.Localite, e.Contact].join(" "));
+  }
+}
+let busy = null;
+async function reload(silent) {
+  if (busy) return busy;
+  busy = (async () => {
+    try {
+      if (!Object.keys(S.meta).length) await loadMeta();
+      await loadData();
+      const first = $("#results").hidden;
+      $("#loading").hidden = true; $("#results").hidden = false; $("#fiche").hidden = false;
+      renderResults();
+      if (!dirty()) renderFiche();
+      if (first && S.fallback) toast("Structure lue depuis le modèle intégré : les listes de choix sont déduites des données.", "info");
+      if (!silent) toast("Données actualisées", "info");
+    } catch (e) {
+      console.error(e);
+      $("#loading").hidden = false; $("#results").hidden = true; $("#fiche").hidden = true;
+      $("#loading").innerHTML = `<div class="fr-alert fr-alert--error" style="max-width:620px;margin:auto;text-align:left"><h3 class="fr-alert__title">Lecture des données impossible</h3>
+        <p>Vérifiez dans le panneau de droite de Grist que <b>Niveau d'accès</b> est sur <b>Accès complet au document</b>, puis rechargez la page (F5).<br><span class="meta">Détail : ${esc(e.message || e)}</span></p>
+        <button class="fr-btn fr-btn--sm fr-mt-1w" onclick="location.reload()">Réessayer</button></div>`;
+    } finally { busy = null; }
+  })();
+  return busy;
+}
+
+/* ---------- Affichage des valeurs ---------- */
+const entLabel = e => e ? [e.Libelle, e.SIREN].filter(Boolean).join(" · ") : "";
+function refLabel(table, id) {
+  if (!id) return "";
+  const r = rec(table, id);
+  if (!r) return `#${id}`;
+  return table === ENT ? entLabel(r) : table === AGR ? (r.Numero_d_agrement || `#${id}`) : `#${id}`;
+}
+function show(table, col, v) {
+  const m = colMeta(table, col) || { type: "Any" };
+  if (v === null || v === undefined || v === "") return `<span class="nil">—</span>`;
+  if (Array.isArray(v)) {
+    const [code, ...rest] = v;
+    if (code === "E") return `<span class="nil">#Erreur</span>`;
+    if (code === "L") return rest.length ? rest.map(x => `<span class="tagl">${esc(x)}</span>`).join("") : `<span class="nil">—</span>`;
+    if (code === "d" || code === "D") return esc(fmtDate(rest[0]));
+    if (code === "R") return esc(refLabel(rest[0], rest[1]));
+    return esc(JSON.stringify(rest));
+  }
+  if (m.type === "Date" || m.type.startsWith("DateTime")) return esc(fmtDate(v));
+  if (m.type.startsWith("Ref:")) return v ? esc(refLabel(m.refTable, v)) : `<span class="nil">—</span>`;
+  if (m.type === "Bool" || typeof v === "boolean") return v ? "Oui" : "Non";
+  return esc(v);
+}
+
+/* ---------- Recherche ---------- */
+function search() {
+  const terms = norm(S.q).split(/\s+/).filter(Boolean);
+  const hit = r => terms.every(t => r._s.includes(t));
+  const out = [];
+  if (S.kind !== "ent") for (const a of rows(AGR)) if (!terms.length || hit(a)) out.push({ t: AGR, r: a });
+  if (S.kind !== "agr") for (const e of rows(ENT)) if (!terms.length || hit(e)) out.push({ t: ENT, r: e });
+  // Les correspondances exactes de numéro / SIREN remontent en tête
+  const q = norm(S.q);
+  const score = x => { const key = norm(x.t === AGR ? x.r.Numero_d_agrement : x.r.SIREN); return key === q ? 0 : key.startsWith(q) ? 1 : 2; };
+  if (q) out.sort((a, b) => score(a) - score(b));
+  return out;
+}
+function renderResults() {
+  const list = search(); const q = S.q;
+  S.visible = list;
+  const nA = list.filter(x => x.t === AGR).length, nE = list.length - nA;
+  $("#count").textContent = `${nA} agrément(s) · ${nE} entreprise(s)`;
+  const MAX = 150;
+  const part = (t, title) => {
+    const l = list.filter(x => x.t === t); if (!l.length) return "";
+    return `<div class="grp">${title} (${l.length})</div>` + l.slice(0, MAX).map(({ r }) => {
+      const isSel = S.sel && S.sel.t === t && S.sel.id === r.id;
+      if (t === AGR) {
+        const e = rec(ENT, r.SIREN);
+        return `<div class="item ${isSel ? "active" : ""}" data-t="${AGR}" data-id="${r.id}" tabindex="-1" role="option" aria-selected="${isSel}">
+          <span class="ico fr-icon-award-line" aria-hidden="true"></span><div>
+          <div class="item-t">${highlight(r.Numero_d_agrement || "Sans numéro", q)}</div>
+          <div class="item-s">${highlight(e ? e.Libelle || "" : "Aucune entreprise", q)}${e && e.SIREN ? " · " + highlight(e.SIREN, q) : ""}</div>
+          <div class="item-s">${highlight([e && e.Adresse, e && e.Code_Postal, e && e.Localite].filter(x => x && x !== "Non renseigné").join(" ") || r.SIREN_Localite || "", q)}${r.ETAT ? " · <b>" + esc(r.ETAT) + "</b>" : ""}</div></div></div>`;
+      }
+      const n = (S.agrByEnt.get(r.id) || []).length;
+      return `<div class="item ent ${isSel ? "active" : ""}" data-t="${ENT}" data-id="${r.id}" tabindex="-1" role="option" aria-selected="${isSel}">
+        <span class="ico fr-icon-building-line" aria-hidden="true"></span><div>
+        <div class="item-t">${highlight(r.Libelle || "Sans libellé", q)}</div>
+        <div class="item-s">SIREN ${highlight(r.SIREN || "—", q)} · ${n} agrément(s)</div>
+        <div class="item-s">${highlight([r.Adresse, r.Code_Postal, r.Localite].filter(x => x && x !== "Non renseigné").join(" "), q)}</div></div></div>`;
+    }).join("") + (l.length > MAX ? `<div class="empty">… ${l.length - MAX} autres : précisez la recherche</div>` : "");
+  };
+  $("#results").innerHTML = part(AGR, "Agréments") + part(ENT, "Entreprises") || `<div class="empty">Aucun résultat pour « ${esc(q)} »</div>`;
+}
+
+/* ---------- Éditeurs ---------- */
+const LONG = /commentaire|description|observation|adresse/i;
+function editable(t, c) { const m = colMeta(t, c); return m && !m.isFormula && !["Any", "Attachments"].includes(m.type) && !m.type.startsWith("RefList"); }
+function editor(t, c, v) {
+  const m = colMeta(t, c); const ty = m.type; const nm = `name="${esc(c)}" id="f-${esc(c)}"`;
+  if (ty === "Date" || ty.startsWith("DateTime")) return `<input type="date" class="fr-input" ${nm} value="${esc(toISO(v))}">`;
+  if (ty === "Bool") return `<select class="fr-select" ${nm}><option value="0"${v ? "" : " selected"}>Non</option><option value="1"${v ? " selected" : ""}>Oui</option></select>`;
+  if (ty === "Numeric" || ty === "Int") return `<input type="number" step="${ty === "Int" ? 1 : "any"}" class="fr-input" ${nm} value="${esc(v ?? "")}">`;
+  if (ty === "Choice") { const o = [...m.choices]; if (v && !o.includes(v)) o.push(v);
+    return `<select class="fr-select" ${nm}><option value="">—</option>${o.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`; }
+  if (ty === "ChoiceList") { const cur = Array.isArray(v) ? v.slice(1) : []; const o = [...new Set([...m.choices, ...cur])];
+    return `<div class="checks" data-name="${esc(c)}">${o.map(x => `<label><input type="checkbox" value="${esc(x)}"${cur.includes(x) ? " checked" : ""}> ${esc(x)}</label>`).join("") || '<span class="hint">Aucun choix défini</span>'}</div>`; }
+  if (ty.startsWith("Ref:")) {
+    const opts = rows(m.refTable).map(r => refLabel(m.refTable, r.id)).filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
+    return `<input class="fr-input" list="dl-${esc(c)}" ${nm} value="${esc(v ? refLabel(m.refTable, v) : "")}" placeholder="Tapez pour rechercher…" autocomplete="off">
+      <datalist id="dl-${esc(c)}">${opts.map(o => `<option value="${esc(o)}"></option>`).join("")}</datalist>`;
+  }
+  if (LONG.test(c) || String(v ?? "").includes("\n")) return `<textarea class="fr-input" rows="3" ${nm}>${esc(v ?? "")}</textarea>`;
+  return `<input type="text" class="fr-input" ${nm} value="${esc(v ?? "")}">`;
+}
+function readField(t, c, form, cur) {
+  const m = colMeta(t, c); const ty = m.type;
+  if (ty === "ChoiceList") { const box = form.querySelector(`[data-name="${CSS.escape(c)}"]`); return { ok: true, v: ["L", ...$$("input:checked", box).map(x => x.value)] }; }
+  const el = form.querySelector(`[name="${CSS.escape(c)}"]`); const raw = el.value;
+  if (ty === "Date" || ty.startsWith("DateTime")) return { ok: true, v: typeof cur === "number" && toISO(cur) === raw ? cur : fromISO(raw) };
+  if (ty === "Bool") return { ok: true, v: raw === "1" };
+  if (ty === "Numeric") return { ok: true, v: raw === "" ? null : Number(raw) };
+  if (ty === "Int") return { ok: true, v: raw === "" ? null : Math.round(Number(raw)) };
+  if (ty.startsWith("Ref:")) {
+    const s = raw.trim(); if (!s) return { ok: true, v: 0 };
+    const all = rows(m.refTable).map(r => ({ id: r.id, l: refLabel(m.refTable, r.id) }));
+    const ex = all.find(o => o.l === s); if (ex) return { ok: true, v: ex.id };
+    const lo = all.filter(o => norm(o.l).includes(norm(s))); if (lo.length === 1) return { ok: true, v: lo[0].id };
+    return { ok: false, msg: `« ${s} » : ${lo.length ? "plusieurs" : "aucune"} correspondance(s) dans ${m.refTable}. Choisissez dans la liste proposée.` };
+  }
+  return { ok: true, v: raw };
+}
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || ((a == null || a === "" || a === 0) && (b == null || b === "" || b === 0)) || (Array.isArray(b) && b.length === 1 && a == null) || (a == null && b === false);
+
+/* ---------- Fiche modifiable ---------- */
+function editCols(t) {
+  const m = S.meta[t]; const first = FIRST[t].filter(c => m.cols[c]);
+  return [...first, ...m.order.filter(c => !first.includes(c))].filter(c => editable(t, c));
+}
+function renderFiche() {
+  const box = $("#fiche");
+  const r = S.sel && rec(S.sel.t, S.sel.id);
+  $("#main").classList.toggle("sel", !!r);
+  if (!r) { box.innerHTML = `<div class="empty" style="margin-top:14vh">Tapez un numéro d'agrément, un nom d'entreprise ou une adresse,<br>puis choisissez une fiche pour la modifier.</div>`; return; }
+  const t = S.sel.t, isAgr = t === AGR;
+  const ent = isAgr ? rec(ENT, r.SIREN) : r;
+  const cols = editCols(t);
+  const ro = S.meta[t].order.filter(c => !cols.includes(c) && r[c] !== null && r[c] !== undefined && r[c] !== "" && colMeta(t, c).type !== "Attachments");
+  const agrs = !isAgr ? (S.agrByEnt.get(r.id) || []) : (ent ? (S.agrByEnt.get(ent.id) || []).filter(a => a.id !== r.id) : []);
+  box.innerHTML = `
+    <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-left-line fr-btn--icon-left back fr-mb-1w" data-back>Résultats</button>
+    <div class="head ${isAgr ? "" : "ent"}">
+      <div class="meta">${isAgr ? "Fiche agrément" : "Fiche entreprise"}</div>
+      <h2>${esc(isAgr ? r.Numero_d_agrement || "Sans numéro" : r.Libelle || "Sans libellé")}</h2>
+      <div class="meta">${isAgr ? (ent ? `${esc(ent.Libelle || "")} · SIREN ${esc(ent.SIREN || "—")} · ${esc([ent.Adresse, ent.Code_Postal, ent.Localite].filter(Boolean).join(" "))}` : "Aucune entreprise rattachée")
+        : `SIREN ${esc(r.SIREN || "—")} · ${esc([r.Adresse, r.Code_Postal, r.Localite].filter(Boolean).join(" "))}`}</div>
+    </div>
+    <form id="ff" class="card" autocomplete="off">
+      <h3>Informations modifiables</h3>
+      <div class="form">${cols.map(c => { const m = colMeta(t, c); const wide = m.type === "ChoiceList" || LONG.test(c);
+        return `<div class="fr-input-group f ${wide ? "wide" : ""}" data-c="${esc(c)}"><label class="fr-label" for="f-${esc(c)}">${esc(m.label)}</label>${editor(t, c, r[c])}</div>`; }).join("")}</div>
+    </form>
+    ${ro.length ? `<div class="card"><h3>Valeurs calculées par Grist <span class="meta">(lecture seule)</span></h3><div class="ro">${ro.map(c => `<div><div class="l">${esc(colMeta(t, c).label)}</div><div class="v">${show(t, c, r[c])}</div></div>`).join("")}</div></div>` : ""}
+    ${isAgr && ent ? `<div class="card"><h3>Entreprise</h3><div class="links"><button class="lnk" data-open="${ENT}:${ent.id}"><b>${esc(ent.Libelle || "Sans libellé")}</b><span class="meta">SIREN ${esc(ent.SIREN || "—")} — modifier la fiche entreprise</span></button></div></div>` : ""}
+    ${agrs.length ? `<div class="card"><h3>${isAgr ? "Autres agréments de l'entreprise" : "Agréments de l'entreprise"}</h3><div class="links">${agrs.map(a => `<button class="lnk" data-open="${AGR}:${a.id}"><b>${esc(a.Numero_d_agrement || "#" + a.id)}</b><span class="meta">${esc(a.ETAT || "")}</span></button>`).join("")}</div></div>` : ""}
+    <div class="savebar" id="savebar" hidden>
+      <span class="grow"><b id="nchg"></b> <span class="meta">Ctrl+S pour enregistrer</span></span>
+      <button class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-arrow-go-back-line fr-btn--icon-left" type="button" id="reset">Annuler</button>
+      <button class="fr-btn fr-btn--sm fr-icon-save-line fr-btn--icon-left" type="button" id="save">Enregistrer</button>
+    </div>`;
+  const form = $("#ff");
+  const update = () => {
+    let n = 0;
+    for (const c of cols) { const res = readField(t, c, form, r[c]); const ch = !res.ok || !same(r[c], res.v); $(`.f[data-c="${CSS.escape(c)}"]`, form).classList.toggle("changed", ch); if (ch) n++; }
+    $("#savebar").hidden = !n; $("#nchg").textContent = `${n} champ(s) modifié(s)`;
+  };
+  form.addEventListener("input", update); form.addEventListener("change", update);
+  form.addEventListener("submit", e => { e.preventDefault(); save(); });
+  $("#save").onclick = save;
+  $("#reset").onclick = () => renderFiche();
+}
+function dirty() { return !!$("#savebar") && !$("#savebar").hidden; }
+async function save() {
+  const t = S.sel.t, id = S.sel.id, r = rec(t, id), form = $("#ff");
+  const changed = {}, old = {};
+  for (const c of editCols(t)) {
+    const res = readField(t, c, form, r[c]);
+    if (!res.ok) { toast(res.msg, "warning"); form.querySelector(`[name="${CSS.escape(c)}"]`)?.focus(); return; }
+    if (!same(r[c], res.v)) { changed[c] = res.v; old[c] = r[c]; }
+  }
+  if (!Object.keys(changed).length) return;
+  const btn = $("#save"); btn.disabled = true;
+  try {
+    await grist.docApi.applyUserActions([["UpdateRecord", t, id, changed]]);
+    S.last = { t, id, old };
+    $("#savebar").hidden = true;
+    toast(`Fiche enregistrée (${Object.keys(changed).length} champ(s))`, "success", { label: "Annuler", run: undo });
+    await reload(true);
+  } catch (e) { console.error(e); toast("Échec de l'enregistrement : " + (e.message || e), "error"); btn.disabled = false; }
+}
+async function undo() {
+  const l = S.last; if (!l) return;
+  try { await grist.docApi.applyUserActions([["UpdateRecord", l.t, l.id, l.old]]); S.last = null; toast("Modification annulée", "info"); $("#savebar") && ($("#savebar").hidden = true); await reload(true); renderFiche(); }
+  catch (e) { toast("Annulation impossible : " + (e.message || e), "error"); }
+}
+
+/* ---------- Sélection ---------- */
+async function select(t, id, fromGrist) {
+  if (dirty() && !confirm("Des modifications ne sont pas enregistrées. Les abandonner ?")) return;
+  S.sel = { t, id };
+  $$("#results .item").forEach(it => { const on = it.dataset.t === t && Number(it.dataset.id) === id; it.classList.toggle("active", on); it.setAttribute("aria-selected", on); if (on) it.scrollIntoView({ block: "nearest" }); });
+  renderFiche();
+  if (!fromGrist && S.bound === t) { try { await grist.setCursorPos({ rowId: id }); } catch (e) {} try { await grist.setSelectedRows([id]); } catch (e) {} }
+}
+
+/* ---------- Événements ---------- */
+let tm;
+$("#q").addEventListener("input", e => { clearTimeout(tm); tm = setTimeout(() => { S.q = e.target.value; renderResults(); }, 120); });
+$("#q").addEventListener("keydown", e => {
+  if ((e.key === "ArrowDown" || e.key === "Enter") && S.visible.length) { e.preventDefault(); const f = S.visible[0]; select(f.t, f.r.id); $("#results .item.active")?.focus(); }
+});
+$$(".chip").forEach(b => b.onclick = () => { S.kind = b.dataset.k; $$(".chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderResults(); });
+$("#results").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) select(it.dataset.t, Number(it.dataset.id)); });
+$("#results").addEventListener("keydown", e => {
+  const i = S.visible.findIndex(x => S.sel && x.t === S.sel.t && x.r.id === S.sel.id);
+  if (e.key === "ArrowDown" && i < S.visible.length - 1) { e.preventDefault(); const n = S.visible[i + 1]; select(n.t, n.r.id); $("#results .item.active")?.focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); if (i <= 0) return $("#q").focus(); const n = S.visible[i - 1]; select(n.t, n.r.id); $("#results .item.active")?.focus(); }
+});
+$("#fiche").addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) { const [t, id] = o.dataset.open.split(":"); select(t, Number(id)); return; }
+  if (e.target.closest("[data-back]")) { if (dirty() && !confirm("Abandonner les modifications ?")) return; S.sel = null; renderFiche(); }
+});
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (dirty()) save(); }
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); $("#q").focus(); }
+});
+$("#refresh").onclick = () => reload();
+
+/* ---------- Démarrage ---------- */
+function boot() {
+  if (window.self === window.top) installDemo();
+  if (!window.grist || !grist.docApi) throw new Error("La bibliothèque Grist (grist-plugin-api.js) n'a pas pu être chargée.");
+  grist.ready({ requiredAccess: "full", allowSelectBy: true });
+  (async () => { try { S.bound = await grist.selectedTable.getTableId(); } catch (e) {} })();
+  let t2;
+  grist.onRecords(() => { clearTimeout(t2); t2 = setTimeout(() => { if (!$("#results").hidden && !dirty()) reload(true); }, 400); });
+  grist.onRecord(r => { if (r && S.bound && !$("#results").hidden && !(S.sel && S.sel.t === S.bound && S.sel.id === r.id)) select(S.bound, r.id, true); });
+  reload(true);
+  $("#q").focus();
+}
+
+/* ---------- Démonstration hors de Grist (données fictives, rien n'est enregistré) ---------- */
+function installDemo() {
+  const ent = [["380000000", "Coop Armor Agri", "3 rue de la Mairie", "22000", "Saint-Brieuc"], ["395838274", "Breizh Phyto Services", "12 avenue de Lorient", "56100", "Lorient"], ["427514822", "Sanders Bretagne", "ZA de Kerivin", "29600", "Morlaix"], ["451272233", "Terres de Cornouaille", "8 route de Brest", "29000", "Quimper"]];
+  const db = {
+    DATA_Entreprise: ent.map((e, i) => ({ id: i + 1, SIREN: e[0], Libelle: e[1], Adresse: e[2], Code_Postal: e[3], Localite: e[4], Statut: "Actif", Contact: "contact@exemple.fr", Date_de_creation: 1200000000 + i * 1e7, Date_de_cessation: null, A: false })),
+    DATA_Agrement: [[1, "BR01000", "Agréé"], [1, "BR01011", "En cours"], [2, "BR01074", "Agréé"], [3, "BR01222", "Renouvellement"], [4, "BR01333", "Agréé"]]
+      .map((a, i) => ({ id: i + 1, SIREN: a[0], Numero_d_agrement: a[1], ETAT: a[2], Duree: "6 ans", Suivi_par: "A. Martin", Contact_DRAAF: null, Date_de_contrat: 1700000000, Date_de_certificat: null, Date_envoi: null, Perimetre2: ["L", "Distribution professionnels"], UUID: "demo-" + i }))
+  };
+  const recompute = () => db.DATA_Agrement.forEach(a => { const e = db.DATA_Entreprise.find(x => x.id === a.SIREN) || {}; a.Libelle_de_l_entreprise = e.Libelle || ""; a.SIREN_Localite = e.Localite || ""; a.SIREN_Adresse = e.Adresse || ""; });
+  recompute();
+  const cols = { DATA_Agrement: { ETAT: ["Agréé", "En cours", "Renouvellement", "Retiré"], Duree: ["Provisoire", "3 ans", "6 ans"], Suivi_par: ["A. Martin", "C. Le Goff"], Perimetre2: ["Distribution professionnels", "Distribution grand public", "Application en prestation"] }, DATA_Entreprise: { Statut: ["Actif", "Cessé"] } };
+  window.grist = {
+    ready() {}, onRecords() {}, onRecord() {}, setCursorPos: async () => {}, setSelectedRows: async () => {},
+    selectedTable: { getTableId: async () => "DATA_Agrement" },
+    docApi: {
+      async fetchTable(n) {
+        if (n === "_grist_Tables") return { id: [1, 2], tableId: [AGR, ENT] };
+        if (n === "_grist_Tables_column") {
+          const o = { id: [], parentId: [], colId: [], type: [], isFormula: [], formula: [], label: [], widgetOptions: [], parentPos: [] };
+          [AGR, ENT].forEach((t, ti) => SCHEMA[t].split("|").forEach((sp, i) => { const f = sp.startsWith("="); const [c, ty] = sp.replace(/^=/, "").split(" ");
+            o.id.push(o.id.length + 1); o.parentId.push(ti + 1); o.colId.push(c); o.type.push(ty); o.isFormula.push(f); o.formula.push(f ? "$x" : ""); o.label.push(c.replace(/_/g, " ")); o.widgetOptions.push(JSON.stringify({ choices: (cols[t] || {})[c] || [] })); o.parentPos.push(i); }));
+          return o;
+        }
+        const list = db[n] || []; const keys = new Set(["id"]); list.forEach(r => Object.keys(r).forEach(k => keys.add(k)));
+        const o = {}; keys.forEach(k => o[k] = list.map(r => r[k] ?? null)); return JSON.parse(JSON.stringify(o));
+      },
+      async applyUserActions(acts) { for (const [k, t, id, f] of acts) if (k === "UpdateRecord") Object.assign(db[t].find(x => x.id === id), JSON.parse(JSON.stringify(f))); recompute(); return { retValues: [] }; }
+    }
+  };
+  const b = document.createElement("div"); b.className = "meta"; b.style.cssText = "background:var(--background-contrast-warning);padding:4px 16px";
+  b.textContent = "Mode démonstration : ouvert hors de Grist, données fictives."; document.querySelector(".app").prepend(b);
+}
+
+boot();
+</script>
+</body>
+</html>
