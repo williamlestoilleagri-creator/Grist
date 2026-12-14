@@ -2,6 +2,7 @@
 
 | Fichier | Description |
 |---|---|
+| `pilote-agrements.html` | **Pilote** — poste de pilotage des agréments (DSFR) : tableau de bord, fiche 360° modifiable, création, événements, explorateur de tables |
 | `erp-sap.html` | ERP intégré « façon SAP » (ventes, achats, stocks, comptabilité) |
 | `annuaire-adresses.html` | Annuaire d'adresses géocodées (BAN) |
 | `grist-assistant-claude.html` | Assistant Claude |
@@ -12,6 +13,31 @@
 | `grist-veille/` | **Veille presse dans Grist** — widgets Gestion (collecte RSS par tags, capture des PDF abonnés, import Europresse/CFC) et Consultation (lecteur PDF), application locale et guide de mise en place. Voir [`grist-veille/README.md`](grist-veille/README.md) |
 | `suite/` | **Suite numérique de services (DSFR)** — automatisation type n8n, circuits de travail, réservation de ressources, veille, cartographie, courrier & parapheur, gestion de crise, contrôles terrain, actes & publipostage, studio vidéo, studio graphique, territoire 3D, assistant vocal, chronoscope. Voir [`suite/README.md`](suite/README.md) |
 | `calculette-gren/` | **Calculette GREN** — dose prévisionnelle d'azote (méthode du bilan, Bretagne) et Plan Prévisionnel de Fumure |
+
+## Pilote — agréments (`pilote-agrements.html`)
+
+Widget central pour exploiter le document des agréments (`DATA_Agrement`, `DATA_Entreprise`, `DATA_Etablissement`, `DATA_Evenements`, `DATA_RESYTAL`, `DATA_SRAL`). Charte DSFR 1.15.
+
+**Installation** : widget personnalisé rattaché de préférence à `DATA_Agrement`, URL du fichier publié (GitHub Pages…), **Accès complet au document**. Ouvert hors de Grist, il passe en mode démonstration.
+
+- **Pilotage** : « météo du parc », indicateurs cliquables, radar des échéances sur 12 mois, prochaines échéances, anomalies à traiter (numéro en double, absent de RESYTAL, entreprise cessée, sans entreprise, sans contact), répartition par état et par agent.
+- **Agréments** : recherche plein texte sans accents, filtres (échéance, état, agent, mois), tri, export CSV ; fiche 360° avec jauge de vie de l'approbation, champs **modifiables d'un clic** (agrément, entreprise, SRAL, établissements), périmètres RESYTAL, autres agréments, fil des événements avec saisie rapide, courriel prérempli, résumé à copier, carte.
+- **Entreprises** : fiche modifiable, agréments, approbations RESYTAL, établissements, événements, lien vers l'Annuaire des entreprises.
+- **Événements** : chronologie filtrable par type.
+- **Tables** : explorateur de toutes les tables, édition directe des cellules.
+- **Création** guidée : le numéro d'agrément est rapproché de RESYTAL (rattachement de l'entreprise en un clic), alerte de doublon, création de l'entreprise à la volée si le SIREN est inconnu.
+- **Journal** : chaque modification est annulable (`Ctrl+Z` pour la dernière).
+- Les colonnes formule (ƒ) sont affichées en lecture seule ; le curseur Grist suit la sélection (et inversement).
+
+| Raccourci | Action |
+|---|---|
+| `Ctrl+K` | Palette de commandes (actions, agréments, entreprises) |
+| `/` | Rechercher |
+| `↑` `↓` | Parcourir la liste |
+| `Alt+N` | Nouvel agrément |
+| `Alt+R` | Actualiser |
+| `1` … `6` | Changer de vue |
+| `Entrée` / `Échap` | Enregistrer / annuler une modification de champ |
 
 ## ERP « façon SAP » (`erp-sap.html`)
 

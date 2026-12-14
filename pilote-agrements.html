@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="fr" data-fr-scheme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pilote — Agréments</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/dsfr.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/utility/icons/icons.min.css" />
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+  :root {
+    --bf: var(--background-action-high-blue-france);
+    --bf-low: var(--background-action-low-blue-france);
+    --line: var(--border-default-grey);
+    --muted: var(--text-mention-grey);
+    --bg: var(--background-alt-grey);
+    --card: var(--background-default-grey);
+    --radius: 4px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text-default-grey); font-size: 14px; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ---------- En-tête ---------- */
+  .top { display: flex; align-items: center; gap: 16px; padding: 6px 16px; background: var(--card);
+    border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 var(--line); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .marianne { font-weight: 700; font-size: 11px; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em;
+    padding-top: 10px; position: relative; color: var(--text-title-grey); }
+  .marianne::before { content: ""; position: absolute; top: 0; left: 0; width: 34px; height: 7px;
+    background: linear-gradient(90deg, #000091 33.3%, #fff 33.3% 66.6%, #e1000f 66.6%); outline: 1px solid var(--line); }
+  .marianne::after { content: "Liberté\A Égalité\A Fraternité"; white-space: pre; display: block; font-size: 6.5px;
+    font-weight: 400; font-style: italic; margin-top: 3px; text-transform: none; letter-spacing: 0; }
+  .app-name { border-left: 1px solid var(--line); padding-left: 14px; }
+  .app-name b { display: block; font-size: 16px; color: var(--text-title-grey); }
+  .app-name span { font-size: 12px; color: var(--muted); }
+  .nav { display: flex; gap: 2px; margin-left: 8px; flex: 1; flex-wrap: wrap; }
+  .nav button { border: 0; background: none; padding: 10px 12px; font: inherit; font-weight: 500; cursor: pointer;
+    color: var(--text-default-grey); border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px; }
+  .nav button:hover { background: var(--background-contrast-grey); }
+  .nav button[aria-current="page"] { color: var(--text-action-high-blue-france); border-bottom-color: var(--bf); }
+  .nav .count { font-size: 11px; background: var(--bf-low); color: var(--text-action-high-blue-france); border-radius: 10px; padding: 0 6px; }
+  .tools { display: flex; gap: 6px; align-items: center; }
+  .kbd { font-family: monospace; font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: var(--muted); }
+  .demo-banner { background: var(--background-contrast-warning); color: var(--text-default-warning); padding: 4px 16px; font-size: 12px; }
+
+  /* ---------- Mise en page ---------- */
+  .main { flex: 1; overflow: hidden; display: flex; }
+  .view { display: none; flex: 1; overflow: hidden; }
+  .view.on { display: flex; }
+  .scroll { overflow: auto; flex: 1; }
+  .pad { padding: 16px; }
+  .split { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; flex: 1; overflow: hidden; }
+  .side { border-right: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; overflow: hidden; }
+  .side-head { padding: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+  .side-list { overflow: auto; flex: 1; }
+  .detail { overflow: auto; padding: 16px 20px 40px; }
+  @media (max-width: 820px) {
+    .split { grid-template-columns: 1fr; }
+    .split.has-sel .side { display: none; }
+    .split:not(.has-sel) .detail { display: none; }
+    .nav button .lbl { display: none; }
+  }
+  .back-mobile { display: none; }
+  @media (max-width: 820px) { .back-mobile { display: inline-flex; } }
+
+  /* ---------- Recherche ---------- */
+  .search { position: relative; }
+  .search .fr-input { padding-left: 36px; margin: 0; }
+  .search::before { content: ""; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px;
+    background-color: var(--muted); -webkit-mask: url("https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/icons/system/search-line.svg") center/contain no-repeat;
+    mask: url("https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/icons/system/search-line.svg") center/contain no-repeat; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row.between { justify-content: space-between; }
+  .grow { flex: 1; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 2px 10px; font-size: 12px; cursor: pointer; color: var(--text-default-grey); }
+  .chip:hover { border-color: var(--bf); }
+  .chip[aria-pressed="true"] { background: var(--bf); color: var(--text-inverted-grey); border-color: var(--bf); }
+  .fr-select.sm, .fr-input.sm { padding-top: 4px; padding-bottom: 4px; font-size: 13px; margin: 0; }
+
+  /* ---------- Liste ---------- */
+  .item { padding: 10px 12px 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; position: relative; outline: none; }
+  .item:hover { background: var(--background-contrast-grey); }
+  .item.active { background: var(--bf-low); }
+  .item.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--bf); }
+  .item:focus-visible { box-shadow: inset 0 0 0 2px #0a76f6; }
+  .item-t { font-weight: 700; color: var(--text-title-grey); display: flex; gap: 6px; align-items: center; }
+  .item-s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .item .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  mark { background: #fceeac; color: inherit; padding: 0 1px; }
+  .empty { padding: 32px 16px; text-align: center; color: var(--muted); }
+
+  /* ---------- Échéances ---------- */
+  .ech { font-size: 11.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; white-space: nowrap; }
+  .ech-echu { background: var(--background-contrast-error); color: var(--text-default-error); }
+  .ech-proche { background: var(--background-contrast-warning); color: var(--text-default-warning); }
+  .ech-bientot { background: var(--background-contrast-info); color: var(--text-default-info); }
+  .ech-ok { background: var(--background-contrast-success); color: var(--text-default-success); }
+  .ech-nc { background: var(--background-contrast-grey); color: var(--muted); }
+  .c-echu { background: var(--text-default-error); } .c-proche { background: var(--text-default-warning); }
+  .c-bientot { background: var(--text-default-info); } .c-ok { background: var(--text-default-success); } .c-nc { background: var(--line); }
+
+  /* ---------- Cartes ---------- */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+  .card-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .card-h h3 { font-size: 15px; margin: 0; flex: 1; display: flex; align-items: center; gap: 8px; }
+  .card-b { padding: 12px 14px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+
+  /* ---------- Fiche (héros) ---------- */
+  .hero { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--bf); border-radius: var(--radius);
+    padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; margin-bottom: 14px; }
+  .hero h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+  .hero .sub { color: var(--muted); margin-top: 4px; }
+  .hero .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .gauge { position: relative; width: 112px; height: 112px; }
+  .gauge svg { transform: rotate(-90deg); }
+  .gauge .g-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .gauge .g-txt b { font-size: 22px; line-height: 1; }
+  .gauge .g-txt span { font-size: 11px; color: var(--muted); }
+  @media (max-width: 560px) { .hero { grid-template-columns: 1fr; } }
+
+  /* ---------- Champs éditables ---------- */
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; }
+  .fld { min-width: 0; }
+  .fld.wide { grid-column: 1 / -1; }
+  .fld-l { font-size: 11.5px; color: var(--muted); margin-top: 6px; display: flex; gap: 4px; align-items: center; }
+  .fx { font-style: italic; font-family: serif; font-size: 12px; color: var(--text-action-high-blue-france); }
+  .fld-v { min-height: 28px; padding: 3px 6px; margin-left: -6px; border-radius: 3px; white-space: pre-line; word-break: break-word; border: 1px solid transparent; }
+  .fld-v.editable { cursor: text; }
+  .fld-v.editable:hover { border-color: var(--line); background: var(--background-contrast-grey); }
+  .fld-v.editable:hover::after { content: "✎"; float: right; color: var(--muted); font-size: 12px; }
+  .fld-v.editing { border-color: var(--bf); background: var(--card); padding: 0; }
+  .fld-v.editing::after { content: none !important; }
+  .fld-v.saved { animation: saved 1.2s ease; }
+  @keyframes saved { 0% { background: var(--background-contrast-success); } 100% { background: transparent; } }
+  .fld-v .fr-input, .fld-v .fr-select { margin: 0; font-size: 14px; padding-top: 4px; padding-bottom: 4px; }
+  .fld-v textarea.fr-input { min-height: 90px; }
+  .nil { color: var(--muted); }
+  .err { color: var(--text-default-error); font-weight: 700; }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px; }
+  .checks label { display: flex; gap: 4px; align-items: center; font-size: 13px; }
+  .tagl { display: inline-block; background: var(--bf-low); color: var(--text-action-high-blue-france); border-radius: 12px; padding: 0 8px; margin: 1px 2px 1px 0; font-size: 12px; }
+  .hint { font-size: 12px; color: var(--muted); padding: 2px 6px; }
+
+  /* ---------- Tableau de bord ---------- */
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; cursor: pointer; position: relative; overflow: hidden; }
+  .kpi:hover { border-color: var(--bf); }
+  .kpi .n { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--text-title-grey); }
+  .kpi .l { color: var(--muted); font-size: 13px; }
+  .kpi .bar { position: absolute; left: 0; bottom: 0; height: 4px; }
+  .weather { display: flex; gap: 16px; align-items: center; padding: 18px; background: var(--card); border: 1px solid var(--line); border-left: 6px solid; border-radius: var(--radius); }
+  .weather .big { font-size: 20px; font-weight: 700; }
+  .radar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 170px; padding-top: 10px; }
+  .radar .col { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; height: 100%; justify-content: flex-end; }
+  .radar .bar { width: 100%; max-width: 38px; background: var(--bf); border-radius: 3px 3px 0 0; min-height: 2px; transition: height .4s; }
+  .radar .col:hover .bar { background: var(--blue-france-main-525); }
+  .radar .col.past .bar { background: var(--text-default-error); }
+  .radar .v { font-size: 12px; font-weight: 700; }
+  .radar .m { font-size: 11px; color: var(--muted); text-transform: capitalize; }
+  .hbar { display: grid; grid-template-columns: 150px 1fr 40px; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
+  .hbar .t { background: var(--background-contrast-grey); height: 12px; border-radius: 6px; overflow: hidden; }
+  .hbar .t > i { display: block; height: 100%; background: var(--bf); border-radius: 6px; }
+  .hbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .alerts .al { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .alerts .al:last-child { border-bottom: 0; }
+  .alerts .al:hover { background: var(--background-contrast-grey); }
+
+  /* ---------- Chronologie ---------- */
+  .tl { position: relative; padding-left: 22px; }
+  .tl::before { content: ""; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: var(--line); }
+  .tl-i { position: relative; padding: 0 0 14px; }
+  .tl-i::before { content: ""; position: absolute; left: -21px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 3px solid var(--bf); }
+  .tl-d { font-size: 12px; color: var(--muted); }
+  .tl-month { font-weight: 700; margin: 10px 0 6px -22px; color: var(--text-title-grey); text-transform: capitalize; }
+
+  /* ---------- Tableaux ---------- */
+  table.t { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); }
+  table.t th { text-align: left; font-weight: 700; padding: 6px 8px; border-bottom: 2px solid var(--text-title-grey); position: sticky; top: 0; background: var(--card); z-index: 1; white-space: nowrap; }
+  table.t td { padding: 0 8px; border-bottom: 1px solid var(--line); vertical-align: top; max-width: 320px; }
+  table.t td .fld-v { margin: 2px -6px; min-height: 24px; }
+  table.t tr:hover td { background: var(--background-contrast-grey); }
+  .tbl-wrap table.t td { min-width: 130px; word-break: normal; }
+  .tbl-wrap table.t td:first-child { min-width: 0; }
+  .ent-tiles .kpi { padding: 8px 10px; cursor: default; }
+  .ent-tiles .kpi .n { font-size: 22px; }
+  .ent-tiles .kpi .l { font-size: 12px; }
+  .side-head .fr-select.sm#sAgr { width: auto; }
+  .tbl-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); max-height: calc(100vh - 210px); }
+
+  /* ---------- Modale & palette ---------- */
+  dialog { border: 0; padding: 0; border-radius: var(--radius); box-shadow: 0 10px 40px rgba(0,0,0,.3); width: min(760px, 94vw); max-height: 90vh; background: var(--card); color: var(--text-default-grey); }
+  dialog::backdrop { background: rgba(22,22,22,.55); }
+  .m-h { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); gap: 8px; }
+  .m-h h2 { margin: 0; font-size: 20px; flex: 1; }
+  .m-b { padding: 14px 18px; overflow: auto; max-height: calc(90vh - 130px); }
+  .m-f { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; }
+  .form .fr-label { font-size: 13px; }
+  .form .wide { grid-column: 1 / -1; }
+  .suggest { grid-column: 1 / -1; }
+  #palette { width: min(640px, 94vw); margin-top: 10vh; }
+  .pal-in { border: 0; border-bottom: 1px solid var(--line); width: 100%; padding: 16px 18px; font-size: 17px; outline: none; background: var(--card); color: inherit; }
+  .pal-l { max-height: 50vh; overflow: auto; }
+  .pal-g { font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 8px 18px 2px; letter-spacing: .05em; }
+  .pal-i { padding: 8px 18px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
+  .pal-i.on { background: var(--bf-low); }
+  .pal-i small { color: var(--muted); margin-left: auto; }
+
+  /* ---------- Notifications ---------- */
+  .toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 1000; width: min(400px, 90vw); }
+  .toasts .fr-alert { background: var(--card); box-shadow: 0 4px 16px rgba(0,0,0,.18); animation: slide .25s ease; }
+  @keyframes slide { from { transform: translateY(20px); opacity: 0; } }
+  .loading { margin: auto; text-align: center; color: var(--muted); }
+  .spin { width: 36px; height: 36px; border: 4px solid var(--line); border-top-color: var(--bf); border-radius: 50%; animation: sp 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .sec-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .mini { font-size: 12px; }
+  .link { color: var(--text-action-high-blue-france); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; font: inherit; }
+  .stack > * + * { margin-top: 14px; }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .agr-pill { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; cursor: pointer; background: var(--card); }
+  .agr-pill:hover { border-color: var(--bf); }
+  .agr-pill b { display: block; }
+  .quick-evt { display: grid; grid-template-columns: 150px 1fr; gap: 8px; margin-bottom: 14px; padding: 10px; background: var(--bg); border-radius: var(--radius); }
+  .quick-evt .full { grid-column: 1 / -1; }
+  .fr-btn.xs { min-height: 1.75rem; padding: 0 .6rem; font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="demoBanner" class="demo-banner" hidden>
+    Mode démonstration : le widget est ouvert hors de Grist, les données sont fictives et rien n'est enregistré.
+  </div>
+  <header class="top">
+    <div class="brand">
+      <div class="marianne">République<br>Française</div>
+      <div class="app-name"><b>Pilote</b><span>Agréments phytopharmaceutiques</span></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <button data-view="pilotage" aria-current="page"><span class="fr-icon-dashboard-3-line fr-icon--sm" aria-hidden="true"></span><span class="lbl">Pilotage</span></button>
+      <button data-view="agrements"><span class="fr-icon-award-line fr-icon--sm" aria-hidden="true"></span><span class="lbl">Agréments</span> <span class="count" id="cAgr"></span></button>
+      <button data-view="entreprises"><span class="fr-icon-building-line fr-icon--sm" aria-hidden="true"></span><span class="lbl">Entreprises</span> <span class="count" id="cEnt"></span></button>
+      <button data-view="evenements"><span class="fr-icon-time-line fr-icon--sm" aria-hidden="true"></span><span class="lbl">Événements</span></button>
+      <button data-view="explorer"><span class="fr-icon-table-line fr-icon--sm" aria-hidden="true"></span><span class="lbl">Tables</span></button>
+      <button data-view="journal"><span class="fr-icon-survey-line fr-icon--sm" aria-hidden="true"></span><span class="lbl">Journal</span> <span class="count" id="cJour"></span></button>
+    </nav>
+    <div class="tools">
+      <button class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" id="btnNew" title="Créer (Alt+N)">Créer</button>
+      <button class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-command-line fr-btn--icon-left" id="btnPal" title="Palette de commandes">
+        <span class="kbd">Ctrl K</span></button>
+      <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-refresh-line" id="btnRefresh" title="Actualiser (Alt+R)">Actualiser</button>
+      <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-contrast-line" id="btnTheme" title="Thème clair / sombre">Thème</button>
+    </div>
+  </header>
+
+  <main class="main" id="main">
+    <div class="loading" id="loading"><div class="spin"></div>Chargement du document Grist…</div>
+
+    <!-- Pilotage -->
+    <section class="view" id="v-pilotage"><div class="scroll pad" id="dash"></div></section>
+
+    <!-- Agréments -->
+    <section class="view" id="v-agrements">
+      <div class="split" id="agrSplit">
+        <aside class="side">
+          <div class="side-head">
+            <div class="search"><input id="qAgr" class="fr-input" type="search" placeholder="N° d'agrément, SIREN, entreprise, localité…  ( / )" aria-label="Rechercher un agrément"></div>
+            <div class="chips" id="chipsEch"></div>
+            <div class="row">
+              <select class="fr-select sm grow" id="fEtat" aria-label="Filtrer par état"></select>
+              <select class="fr-select sm grow" id="fSuivi" aria-label="Filtrer par agent"></select>
+            </div>
+            <div class="row between">
+              <span class="meta" id="mAgr"></span>
+              <div class="row">
+                <select class="fr-select sm" id="sAgr" aria-label="Trier">
+                  <option value="ech">Échéance</option><option value="num">N° d'agrément</option>
+                  <option value="ent">Entreprise</option><option value="new">Plus récents</option>
+                </select>
+                <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-download-line" id="btnCsv" title="Exporter la sélection (CSV)">Exporter</button>
+              </div>
+            </div>
+          </div>
+          <div class="side-list" id="lAgr" role="listbox" aria-label="Agréments"></div>
+        </aside>
+        <div class="detail" id="dAgr"></div>
+      </div>
+    </section>
+
+    <!-- Entreprises -->
+    <section class="view" id="v-entreprises">
+      <div class="split" id="entSplit">
+        <aside class="side">
+          <div class="side-head">
+            <div class="search"><input id="qEnt" class="fr-input" type="search" placeholder="SIREN, raison sociale, localité…" aria-label="Rechercher une entreprise"></div>
+            <div class="row">
+              <select class="fr-select sm grow" id="fEntStatut" aria-label="Filtrer par statut"></select>
+            </div>
+            <span class="meta" id="mEnt"></span>
+          </div>
+          <div class="side-list" id="lEnt" role="listbox" aria-label="Entreprises"></div>
+        </aside>
+        <div class="detail" id="dEnt"></div>
+      </div>
+    </section>
+
+    <!-- Événements -->
+    <section class="view" id="v-evenements"><div class="scroll pad" id="evts"></div></section>
+
+    <!-- Explorateur -->
+    <section class="view" id="v-explorer"><div class="scroll pad" id="explorer"></div></section>
+
+    <!-- Journal -->
+    <section class="view" id="v-journal"><div class="scroll pad" id="journal"></div></section>
+  </main>
+</div>
+
+<dialog id="modal"></dialog>
+<dialog id="palette">
+  <input class="pal-in" id="palIn" placeholder="Rechercher une action, un agrément, une entreprise…" aria-label="Palette de commandes">
+  <div class="pal-l" id="palL"></div>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   PILOTE — widget Grist central pour l'exploitation des agréments
+   Lecture et écriture via grist.docApi (accès complet au document).
+   ===================================================================== */
+
+const T = {
+  AGR: "DATA_Agrement", ENT: "DATA_Entreprise", ETAB: "DATA_Etablissement",
+  EVT: "DATA_Evenements", RES: "DATA_RESYTAL", SRAL: "DATA_SRAL"
+};
+const DAY = 86400;
+
+const S = {
+  meta: {}, data: {}, byId: {}, idx: {}, info: new Map(),
+  view: localStorage.getItem("pilote.view") || "pilotage",
+  selAgr: null, selEnt: null, boundTable: null, demo: false,
+  agrFilter: { q: "", ech: "", etat: "", suivi: "", month: null, alert: "" },
+  entFilter: { q: "", statut: "" },
+  evtFilter: { q: "", type: "" },
+  exp: { table: null, q: "", limit: 150 },
+  journal: [], loaded: false, lastBoundRow: null
+};
+
+/* ---------------- Utilitaires ---------------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+const norm = v => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const todaySec = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 1000; };
+const toISO = s => (s || s === 0) && typeof s === "number" ? new Date(s * 1000).toISOString().slice(0, 10) : "";
+const fromISO = s => s ? Date.parse(s + "T00:00:00Z") / 1000 : null;
+const fmtDate = s => typeof s === "number" ? new Date(s * 1000).toLocaleDateString("fr-FR", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric" }) : "";
+const plural = (n, s, p) => `${n} ${n > 1 ? (p || s + "s") : s}`;
+function group(rows, keyFn) {
+  const m = new Map();
+  for (const r of rows) { const k = keyFn(r); if (k === null || k === undefined || k === "" || k === 0) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return m;
+}
+function highlight(text, q) {
+  const safe = esc(text);
+  const terms = norm(q).split(/\s+/).filter(t => t.length > 0);
+  if (!terms.length) return safe;
+  // Surligne en ignorant les accents : on travaille sur la version normalisée caractère par caractère
+  const src = String(text ?? "");
+  const n = src.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (n.length !== src.toLowerCase().length) return safe;
+  const marks = new Array(src.length).fill(false);
+  for (const t of terms) { let i = n.indexOf(t); while (i >= 0) { for (let k = i; k < i + t.length; k++) marks[k] = true; i = n.indexOf(t, i + t.length); } }
+  let out = "", open = false;
+  for (let i = 0; i < src.length; i++) {
+    if (marks[i] && !open) { out += "<mark>"; open = true; }
+    if (!marks[i] && open) { out += "</mark>"; open = false; }
+    out += esc(src[i]);
+  }
+  return out + (open ? "</mark>" : "");
+}
+const rows = t => S.data[t] || [];
+const rec = (t, id) => (S.byId[t] && S.byId[t].get(id)) || null;
+const colMeta = (t, c) => S.meta[t] && S.meta[t].cols[c];
+const hasCol = (t, c) => !!colMeta(t, c);
+const choices = (t, c) => (colMeta(t, c) || {}).choices || [];
+
+/* ---------------- Notifications ---------------- */
+function toast(msg, type = "success", action) {
+  const el = document.createElement("div");
+  el.className = `fr-alert fr-alert--${type} fr-alert--sm`;
+  el.innerHTML = `<p>${esc(msg)} ${action ? `<button class="link" data-a>${esc(action.label)}</button>` : ""}</p>
+    <button class="fr-btn--close fr-btn" title="Fermer">Fermer</button>`;
+  const box = $("#toasts"); box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  const kill = () => el.remove();
+  el.querySelector(".fr-btn--close").onclick = kill;
+  if (action) el.querySelector("[data-a]").onclick = () => { kill(); action.run(); };
+  setTimeout(kill, action ? 9000 : 4500);
+}
+
+/* ---------------- Métadonnées & données ---------------- */
+async function loadMeta() {
+  const t = await grist.docApi.fetchTable("_grist_Tables");
+  const c = await grist.docApi.fetchTable("_grist_Tables_column");
+  const tid = {};
+  t.id.forEach((id, i) => { if (!(t.summarySourceTable && t.summarySourceTable[i])) tid[id] = t.tableId[i]; });
+  const meta = {};
+  c.id.forEach((id, i) => {
+    const table = tid[c.parentId[i]]; if (!table) return;
+    const colId = c.colId[i];
+    if (colId === "manualSort" || colId.startsWith("gristHelper_")) return;
+    let wo = {}; try { wo = JSON.parse(c.widgetOptions[i] || "{}"); } catch (e) {}
+    const type = c.type[i] || "Any";
+    meta[table] = meta[table] || { cols: {}, order: [] };
+    meta[table].cols[colId] = {
+      colId, type, label: c.label[i] || colId, pos: c.parentPos ? c.parentPos[i] : i,
+      isFormula: !!(c.isFormula[i] && c.formula[i]), choices: wo.choices || [],
+      refTable: type.startsWith("Ref:") ? type.slice(4) : type.startsWith("RefList:") ? type.slice(8) : null
+    };
+  });
+  for (const t of Object.keys(meta)) meta[t].order = Object.values(meta[t].cols).sort((a, b) => a.pos - b.pos).map(x => x.colId);
+  S.meta = meta;
+}
+async function loadData() {
+  const names = Object.keys(S.meta);
+  const data = {}, byId = {};
+  await Promise.all(names.map(async t => {
+    try {
+      const raw = await grist.docApi.fetchTable(t);
+      const keys = Object.keys(raw);
+      const list = raw.id.map((id, i) => { const r = { id }; for (const k of keys) r[k] = raw[k][i]; return r; });
+      data[t] = list; byId[t] = new Map(list.map(r => [r.id, r]));
+    } catch (e) { console.warn("Lecture impossible", t, e); data[t] = []; byId[t] = new Map(); }
+  }));
+  S.data = data; S.byId = byId;
+  buildIndexes();
+}
+function buildIndexes() {
+  const I = S.idx = {};
+  I.agrByEnt = group(rows(T.AGR), r => r.SIREN);
+  I.agrByNum = group(rows(T.AGR), r => norm(r.Numero_d_agrement));
+  I.resByNum = group(rows(T.RES), r => norm(r.Approbation_N_approbation));
+  I.resByEnt = group(rows(T.RES), r => r.Entreprise_SIREN_NUMAGRIN_ENT_);
+  I.evtByEnt = group(rows(T.EVT), r => r.SIREN);
+  I.sralByNum = group(rows(T.SRAL), r => norm(r.N_Agrement));
+  I.sralByEnt = group(rows(T.SRAL), r => r.SIREN2);
+  I.etabByEnt = group(rows(T.ETAB), r => r.SIREN);
+  I.entBySiren = group(rows(T.ENT), r => String(r.SIREN || "").replace(/\s/g, ""));
+  const tdy = todaySec();
+  S.info = new Map();
+  for (const a of rows(T.AGR)) S.info.set(a.id, agrInfo(a, tdy));
+}
+function decodeDate(v) {
+  if (typeof v === "number") return v;
+  if (Array.isArray(v) && (v[0] === "d" || v[0] === "D")) return v[1];
+  return null;
+}
+function agrInfo(a, tdy) {
+  const ent = rec(T.ENT, a.SIREN);
+  const res = S.idx.resByNum.get(norm(a.Numero_d_agrement)) || [];
+  const debut = decodeDate(a.Date_d_approbation_RESYTAL);
+  const fin = decodeDate(a.Date_de_fin_d_approbation);
+  const days = fin ? Math.round((fin - tdy) / DAY) : null;
+  const ech = days === null ? "nc" : days < 0 ? "echu" : days <= 90 ? "proche" : days <= 180 ? "bientot" : "ok";
+  const statutRes = (res.find(r => r.Approbation_Statut_Approbation) || {}).Approbation_Statut_Approbation || "";
+  const alerts = [];
+  if (a.Duplica_dans_Numero_d_agrement === true) alerts.push({ k: "doublon", t: "N° d'agrément en double", lvl: "error" });
+  if (!a.SIREN) alerts.push({ k: "sansent", t: "Aucune entreprise rattachée", lvl: "error" });
+  if (a.Numero_d_agrement && !res.length && S.data[T.RES]) alerts.push({ k: "resytal", t: "Absent de RESYTAL", lvl: "warning" });
+  if (days !== null && days < 0) alerts.push({ k: "echu", t: `Approbation échue depuis ${plural(-days, "jour")}`, lvl: "error" });
+  if (ent && ent.Date_de_cessation && !/retir|clos|termin|abandon|archiv/i.test(String(a.ETAT || ""))) alerts.push({ k: "cesse", t: "Entreprise cessée, agrément toujours suivi", lvl: "warning" });
+  const contact = ent ? String(ent.Contact || "") : "";
+  if (ent && (!contact.trim() || /aucun contact/i.test(contact))) alerts.push({ k: "contact", t: "Pas de courriel de contact", lvl: "info" });
+  const search = norm([a.Numero_d_agrement, ent && ent.SIREN, ent && ent.Libelle, ent && ent.Localite, a.Libelle_de_l_entreprise,
+    a.SIREN_Localite, a.ETAT, a.Suivi_par, a.Contact_DRAAF, contact, statutRes, res[0] && res[0].Entreprise_Raison_Sociale_ENT,
+    res[0] && res[0].Etablissement_SIRET_Enseigne, a.UUID].filter(Boolean).join(" "));
+  return { ent, res, debut, fin, days, ech, statutRes, alerts, search };
+}
+
+/* ---------------- Affichage des valeurs ---------------- */
+const LABELS = {
+  [T.ENT]: r => [r.Libelle, r.SIREN].filter(Boolean).join(" · "),
+  [T.ETAB]: r => [r.Libelle, r.SIRET].filter(Boolean).join(" · "),
+  [T.SRAL]: r => [r.N_Agrement, r.Enseigne].filter(Boolean).join(" · "),
+  [T.AGR]: r => r.Numero_d_agrement,
+  [T.EVT]: r => [fmtDate(r.Date_de_l_evenement), r.Description].filter(Boolean).join(" · ")
+};
+function refLabel(table, id) {
+  if (!id) return "";
+  const r = rec(table, id);
+  if (!r) return `#${id}`;
+  const f = LABELS[table];
+  if (f) return f(r) || `#${id}`;
+  const m = S.meta[table];
+  if (m) for (const c of m.order) { const v = r[c]; if (typeof v === "string" && v.trim()) return v; }
+  return `#${id}`;
+}
+function show(table, col, v) {
+  const m = colMeta(table, col) || { type: "Any" };
+  const t = m.type;
+  if (v === null || v === undefined || v === "") return `<span class="nil">—</span>`;
+  if (Array.isArray(v)) {
+    const [code, ...rest] = v;
+    if (code === "E") return `<span class="err" title="${esc(rest.join(" "))}">#Erreur</span>`;
+    if (code === "L") return rest.length ? rest.map(x => `<span class="tagl">${esc(x)}</span>`).join("") : `<span class="nil">—</span>`;
+    if (code === "d" || code === "D") return esc(fmtDate(rest[0]));
+    if (code === "R") return esc(refLabel(rest[0], rest[1]));
+    if (code === "r") return (rest[1] || []).map(id => `<span class="tagl">${esc(refLabel(rest[0], id))}</span>`).join("");
+    if (code === "P") return `<span class="nil">…</span>`;
+    return esc(JSON.stringify(rest));
+  }
+  if (t === "Date" || t.startsWith("DateTime")) return typeof v === "number" ? esc(fmtDate(v)) : esc(v);
+  if (t.startsWith("Ref:")) return v ? esc(refLabel(m.refTable, v)) : `<span class="nil">—</span>`;
+  if (t === "Bool") return v ? "Oui" : "Non";
+  if (t === "Attachments") return `<span class="nil">pièce(s) jointe(s)</span>`;
+  if (typeof v === "number") return esc(v.toLocaleString("fr-FR"));
+  if (typeof v === "boolean") return v ? "Oui" : "Non";
+  const s = String(v);
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())) return `${esc(s)} <a href="mailto:${esc(s.trim())}" target="_blank" rel="noopener" class="fr-icon-mail-line fr-icon--xs" title="Écrire à ${esc(s.trim())}" style="background:none"></a>`;
+  return esc(s);
+}
+function plain(table, col, v) {
+  const d = document.createElement("div"); d.innerHTML = show(table, col, v);
+  const t = d.textContent; return t === "—" ? "" : t;
+}
+
+/* ---------------- Écriture : actions Grist + annulation ---------------- */
+async function act(actions, label, undo) {
+  try {
+    const res = await grist.docApi.applyUserActions(actions);
+    const entry = { label, undo, at: new Date(), done: false };
+    S.journal.unshift(entry);
+    renderJournalCount();
+    toast(label, "success", undo ? { label: "Annuler", run: () => undoEntry(entry) } : null);
+    await reload(true);
+    return res;
+  } catch (e) {
+    console.error(e);
+    toast("Échec : " + (e.message || e), "error");
+    throw e;
+  }
+}
+async function undoEntry(entry) {
+  if (!entry.undo || entry.done) return;
+  try {
+    const actions = typeof entry.undo === "function" ? entry.undo() : entry.undo;
+    await grist.docApi.applyUserActions(actions);
+    entry.done = true;
+    toast("Modification annulée : " + entry.label, "info");
+    await reload(true);
+  } catch (e) { toast("Annulation impossible : " + (e.message || e), "error"); }
+}
+async function updateField(table, id, col, value) {
+  const r = rec(table, id); if (!r) return;
+  const old = r[col];
+  if (JSON.stringify(old) === JSON.stringify(value)) return;
+  const label = `${colMeta(table, col).label} modifié (${refLabel(table, id) || "#" + id})`;
+  await act([["UpdateRecord", table, id, { [col]: value }]], label, [["UpdateRecord", table, id, { [col]: old }]]);
+}
+async function addRecord(table, fields, label) {
+  const res = await act([["AddRecord", table, null, fields]], label || `Ligne ajoutée dans ${table}`,
+    () => [["RemoveRecord", table, newId]]);
+  const newId = res && res.retValues ? res.retValues[0] : null;
+  return newId;
+}
+async function removeRecord(table, id) {
+  const r = rec(table, id); if (!r) return;
+  const copy = {};
+  for (const c of S.meta[table].order) { const m = colMeta(table, c); if (!m.isFormula && c in r) copy[c] = r[c]; }
+  await act([["RemoveRecord", table, id]], `Ligne supprimée (${refLabel(table, id) || "#" + id})`, [["AddRecord", table, null, copy]]);
+}
+
+/* ---------------- Éditeurs ---------------- */
+const LONG_COLS = /commentaire|description|rapport|observation|nombre_d_agrement|interlocuteur|courrier/i;
+function isEditable(table, col) {
+  const m = colMeta(table, col);
+  return m && !m.isFormula && !["Attachments", "Any"].includes(m.type) && !m.type.startsWith("RefList") && col !== "id";
+}
+function refOptions(table) {
+  return rows(table).map(r => ({ id: r.id, label: refLabel(table, r.id) })).filter(o => o.label).sort((a, b) => a.label.localeCompare(b.label, "fr"));
+}
+let dlSeq = 0;
+function editorHTML(table, col, value, name = "") {
+  const m = colMeta(table, col); const t = m.type; const nm = name ? `name="${esc(name)}"` : "";
+  const id = `ed-${++dlSeq}`;
+  if (t === "Date" || t.startsWith("DateTime")) return `<input type="date" class="fr-input" ${nm} id="${id}" value="${esc(toISO(decodeDate(value)))}">`;
+  if (t === "Bool") return `<select class="fr-select" ${nm} id="${id}"><option value="0"${value ? "" : " selected"}>Non</option><option value="1"${value ? " selected" : ""}>Oui</option></select>`;
+  if (t === "Numeric" || t === "Int") return `<input type="number" ${t === "Int" ? 'step="1"' : 'step="any"'} class="fr-input" ${nm} id="${id}" value="${esc(value ?? "")}">`;
+  if (t === "Choice") {
+    const opts = [...m.choices]; if (value && !opts.includes(value)) opts.push(value);
+    return `<select class="fr-select" ${nm} id="${id}"><option value="">—</option>${opts.map(o => `<option${o === value ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  }
+  if (t === "ChoiceList") {
+    const cur = Array.isArray(value) ? value.slice(1) : [];
+    const opts = [...new Set([...m.choices, ...cur])];
+    return `<div class="checks" ${nm ? `data-name="${esc(name)}"` : ""} data-cl id="${id}">${opts.map(o => `<label><input type="checkbox" value="${esc(o)}"${cur.includes(o) ? " checked" : ""}> ${esc(o)}</label>`).join("") || '<span class="hint">Aucun choix défini dans Grist</span>'}</div>`;
+  }
+  if (t.startsWith("Ref:")) {
+    const dl = `dl-${id}`;
+    const opts = refOptions(m.refTable);
+    return `<input class="fr-input" list="${dl}" ${nm} id="${id}" data-ref="${esc(m.refTable)}" value="${esc(value ? refLabel(m.refTable, value) : "")}" placeholder="Rechercher…" autocomplete="off">
+      <datalist id="${dl}">${opts.slice(0, 3000).map(o => `<option value="${esc(o.label)}"></option>`).join("")}</datalist>`;
+  }
+  const v = value ?? "";
+  if (LONG_COLS.test(col) || String(v).includes("\n") || String(v).length > 70)
+    return `<textarea class="fr-input" ${nm} id="${id}" rows="4">${esc(v)}</textarea>`;
+  return `<input type="text" class="fr-input" ${nm} id="${id}" value="${esc(v)}">`;
+}
+/** Lit la valeur d'un éditeur et la convertit au format Grist. Renvoie {ok, value, pendingRef} */
+function readEditor(table, col, el) {
+  const m = colMeta(table, col); const t = m.type;
+  if (t === "ChoiceList") return { ok: true, value: ["L", ...$$("input:checked", el).map(x => x.value)] };
+  const raw = el.value;
+  if (t === "Date" || t.startsWith("DateTime")) return { ok: true, value: fromISO(raw) };
+  if (t === "Bool") return { ok: true, value: raw === "1" };
+  if (t === "Numeric") return { ok: true, value: raw === "" ? null : Number(raw) };
+  if (t === "Int") return { ok: true, value: raw === "" ? null : Math.round(Number(raw)) };
+  if (t.startsWith("Ref:")) {
+    const s = raw.trim(); if (!s) return { ok: true, value: 0 };
+    const exact = refOptions(m.refTable).find(o => o.label === s);
+    if (exact) return { ok: true, value: exact.id };
+    const loose = refOptions(m.refTable).filter(o => norm(o.label).includes(norm(s)));
+    if (loose.length === 1) return { ok: true, value: loose[0].id };
+    return { ok: false, pendingRef: s, refTable: m.refTable };
+  }
+  return { ok: true, value: raw };
+}
+
+/* ---------------- Champs inline ---------------- */
+function fld(table, row, col, opts = {}) {
+  const m = colMeta(table, col); if (!m || !row) return "";
+  const ed = isEditable(table, col);
+  return `<div class="fld ${opts.wide ? "wide" : ""}">
+    ${opts.nolabel ? "" : `<div class="fld-l">${esc(opts.label || m.label)}`}${opts.nolabel ? "" : `${m.isFormula ? ' <span class="fx" title="Colonne formule (lecture seule)">ƒ</span>' : ""}</div>`}
+    <div class="fld-v ${ed ? "editable" : ""}" ${ed ? 'tabindex="0" role="button"' : ""} data-t="${esc(table)}" data-r="${row.id}" data-c="${esc(col)}" title="${ed ? "Cliquer pour modifier" : "Lecture seule"}">${show(table, col, row[col])}</div>
+  </div>`;
+}
+function fields(table, row, cols, wide = []) {
+  return `<div class="fields">${cols.filter(c => hasCol(table, c)).map(c => fld(table, row, c, { wide: wide.includes(c) })).join("")}</div>`;
+}
+let editing = null;
+function startEdit(cell) {
+  if (editing && editing.cell === cell) return;
+  if (editing) cancelEdit();
+  const table = cell.dataset.t, id = Number(cell.dataset.r), col = cell.dataset.c;
+  const r = rec(table, id); const m = colMeta(table, col);
+  if (m.type === "Bool") { updateField(table, id, col, !r[col]); return; }
+  editing = { cell, table, id, col, html: cell.innerHTML };
+  cell.classList.add("editing");
+  const isCL = m.type === "ChoiceList";
+  cell.innerHTML = editorHTML(table, col, r[col]) +
+    (isCL || m.type.startsWith("Ref:") || cell.querySelector("textarea") ? "" : "") +
+    `<div class="hint">${isCL ? "Cochez puis " : ""}Entrée pour enregistrer · Échap pour annuler${m.type.startsWith("Ref:") ? " · saisissez pour filtrer" : ""}</div>` +
+    (isCL ? `<div style="padding:0 6px 6px"><button class="fr-btn fr-btn--sm xs" data-save>Enregistrer</button></div>` : "");
+  const input = cell.querySelector("input,select,textarea,[data-cl]");
+  const focusEl = cell.querySelector("input,select,textarea");
+  if (focusEl) { focusEl.focus(); if (focusEl.select && focusEl.type === "text") focusEl.select(); }
+  const commit = async () => {
+    if (!editing || editing.cell !== cell) return;
+    const res = readEditor(table, col, isCL ? cell.querySelector("[data-cl]") : input);
+    if (!res.ok) { toast(`« ${res.pendingRef} » introuvable dans ${res.refTable}`, "warning"); return; }
+    editing = null; cell.classList.remove("editing"); cell.innerHTML = show(table, col, res.value);
+    await updateField(table, id, col, res.value);
+    const again = $(`.fld-v[data-t="${table}"][data-r="${id}"][data-c="${col}"]`);
+    if (again) again.classList.add("saved");
+  };
+  cell.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancelEdit(); }
+    else if (e.key === "Enter" && (e.target.tagName !== "TEXTAREA" || e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(); }
+  });
+  const saveBtn = cell.querySelector("[data-save]");
+  if (saveBtn) saveBtn.onclick = e => { e.stopPropagation(); commit(); };
+  if (!isCL && focusEl) focusEl.addEventListener("blur", () => setTimeout(() => { if (editing && editing.cell === cell && !cell.contains(document.activeElement)) commit(); }, 120));
+  if (m.type === "Choice" || m.type === "Date") focusEl.addEventListener("change", commit);
+}
+function cancelEdit() {
+  if (!editing) return;
+  const { cell, html } = editing; editing = null;
+  cell.classList.remove("editing"); cell.innerHTML = html;
+}
+document.addEventListener("click", e => {
+  const cell = e.target.closest(".fld-v.editable");
+  if (cell && !cell.classList.contains("editing") && !e.target.closest("a")) { startEdit(cell); return; }
+  if (editing && !e.target.closest(".fld-v.editing")) {
+    const m = colMeta(editing.table, editing.col);
+    if (m.type === "ChoiceList") cancelEdit();
+  }
+});
+document.addEventListener("keydown", e => {
+  const cell = e.target.closest && e.target.closest(".fld-v.editable");
+  if (cell && !cell.classList.contains("editing") && (e.key === "Enter" || e.key === "F2")) { e.preventDefault(); startEdit(cell); }
+});
+
+/* ---------------- Navigation ---------------- */
+function setView(v) {
+  S.view = v; localStorage.setItem("pilote.view", v);
+  $$("#nav button").forEach(b => b.dataset.view === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  render();
+}
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) setView(b.dataset.view); });
+
+function render() {
+  if (!S.loaded) return;
+  $("#cAgr").textContent = rows(T.AGR).length || "";
+  $("#cEnt").textContent = rows(T.ENT).length || "";
+  renderJournalCount();
+  ({ pilotage: renderDash, agrements: renderAgrements, entreprises: renderEntreprises,
+     evenements: renderEvents, explorer: renderExplorer, journal: renderJournal })[S.view]();
+}
+function renderJournalCount() { const n = S.journal.filter(j => !j.done).length; $("#cJour").textContent = n || ""; }
+
+/* =====================================================================
+   VUE 1 — PILOTAGE
+   ===================================================================== */
+function renderDash() {
+  const agr = rows(T.AGR); const infos = agr.map(a => S.info.get(a.id));
+  const count = k => infos.filter(i => i.ech === k).length;
+  const echu = count("echu"), proche = count("proche"), bientot = count("bientot");
+  const withAlerts = agr.filter(a => S.info.get(a.id).alerts.some(x => x.lvl !== "info"));
+  const tdy = todaySec();
+  const evt30 = rows(T.EVT).filter(e => typeof e.Date_de_l_evenement === "number" && e.Date_de_l_evenement >= tdy - 30 * DAY).length;
+  const ratio = agr.length ? (echu * 2 + proche + withAlerts.length * 0.5) / agr.length : 0;
+  const weather = ratio < .08 ? { t: "Ciel dégagé", d: "Le parc d'agréments est sous contrôle.", c: "var(--text-default-success)", i: "fr-icon-sun-line" }
+    : ratio < .25 ? { t: "Quelques nuages", d: "Des échéances et anomalies demandent votre attention.", c: "var(--text-default-warning)", i: "fr-icon-flashlight-line" }
+    : { t: "Avis de tempête", d: "Beaucoup d'agréments échus ou en anomalie : priorisez ci-dessous.", c: "var(--text-default-error)", i: "fr-icon-alert-line" };
+
+  // Radar : 12 mois glissants (mois courant -1 à +10)
+  const now = new Date(); const months = [];
+  for (let k = -1; k < 11; k++) { const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() + k, 1)); months.push({ y: d.getUTCFullYear(), m: d.getUTCMonth(), n: 0, past: k < 0 }); }
+  for (const i of infos) if (i.fin) { const d = new Date(i.fin * 1000); const mo = months.find(x => x.y === d.getUTCFullYear() && x.m === d.getUTCMonth()); if (mo) mo.n++; }
+  const max = Math.max(1, ...months.map(m => m.n));
+
+  // Répartitions
+  const by = (fn) => { const m = new Map(); for (const a of agr) { const k = fn(a) || "Non renseigné"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const etats = by(a => a.ETAT), suivis = by(a => a.Suivi_par);
+  const hb = (list, kind) => { const mx = Math.max(1, ...list.map(x => x[1])); return list.slice(0, 8).map(([k, n]) =>
+    `<div class="hbar" data-${kind}="${esc(k)}" title="Voir ces agréments"><span>${esc(k)}</span><div class="t"><i style="width:${(n / mx * 100).toFixed(1)}%"></i></div><b>${n}</b></div>`).join("") || `<div class="empty">Aucune donnée</div>`; };
+
+  // À traiter
+  const upcoming = agr.map(a => ({ a, i: S.info.get(a.id) })).filter(x => x.i.days !== null && x.i.days <= 120).sort((x, y) => x.i.days - y.i.days).slice(0, 12);
+  const alertsList = agr.flatMap(a => S.info.get(a.id).alerts.filter(x => x.lvl !== "info" && x.k !== "echu").map(x => ({ a, x }))).slice(0, 14);
+  const recentEvts = [...rows(T.EVT)].filter(e => typeof e.Date_de_l_evenement === "number").sort((a, b) => b.Date_de_l_evenement - a.Date_de_l_evenement).slice(0, 6);
+
+  const kpi = (n, l, color, act, icon) => `<div class="kpi" data-kpi="${act}" tabindex="0" role="button"><div class="row between"><div class="n">${n}</div><span class="${icon}" aria-hidden="true" style="color:${color}"></span></div><div class="l">${l}</div><div class="bar" style="width:100%;background:${color}"></div></div>`;
+
+  $("#dash").innerHTML = `
+    <div class="stack">
+      <div class="weather" style="border-left-color:${weather.c}">
+        <span class="${weather.i} fr-icon--lg" aria-hidden="true" style="color:${weather.c}"></span>
+        <div class="grow"><div class="big">Météo du parc : ${weather.t}</div><div class="meta">${weather.d} — ${new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div></div>
+        <button class="fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left" data-new="${T.AGR}">Nouvel agrément</button>
+        <button class="fr-btn fr-btn--secondary fr-btn--sm fr-icon-time-line fr-btn--icon-left" data-new="${T.EVT}">Nouvel événement</button>
+      </div>
+      <div class="grid g4">
+        ${kpi(agr.length, "Agréments suivis", "var(--background-action-high-blue-france)", "all", "fr-icon-award-line")}
+        ${kpi(echu, "Approbations échues", "var(--text-default-error)", "echu", "fr-icon-error-line")}
+        ${kpi(proche, "Échéance sous 90 jours", "var(--text-default-warning)", "proche", "fr-icon-warning-line")}
+        ${kpi(bientot, "Échéance sous 6 mois", "var(--text-default-info)", "bientot", "fr-icon-calendar-line")}
+        ${kpi(withAlerts.length, "Agréments en anomalie", "var(--orange-terre-battue-main-645)", "alert", "fr-icon-flag-line")}
+        ${kpi(rows(T.ENT).length, "Entreprises", "var(--green-menthe-main-548)", "ent", "fr-icon-building-line")}
+        ${kpi(evt30, "Événements sur 30 jours", "var(--purple-glycine-main-494, #a558a0)", "evt", "fr-icon-time-line")}
+      </div>
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-road-map-line" aria-hidden="true"></span>Radar des échéances — 12 mois</h3><span class="meta">Cliquez un mois pour voir les agréments concernés</span></div>
+        <div class="card-b"><div class="radar">${months.map(mo => `<div class="col ${mo.past ? "past" : ""}" data-month="${mo.y}-${mo.m}" title="${mo.n} échéance(s)"><span class="v">${mo.n || ""}</span><div class="bar" style="height:${(mo.n / max * 120).toFixed(0)}px"></div><span class="m">${new Date(Date.UTC(mo.y, mo.m, 1)).toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" })}${mo.m === 0 ? " " + String(mo.y).slice(2) : ""}</span></div>`).join("")}</div></div></div>
+      <div class="grid g2">
+        <div class="card"><div class="card-h"><h3><span class="fr-icon-calendar-line" aria-hidden="true"></span>Prochaines échéances</h3></div><div class="card-b alerts">
+          ${upcoming.map(({ a, i }) => `<div class="al" data-agr="${a.id}"><span class="ech ech-${i.ech}">${i.days < 0 ? "Échu " + (-i.days) + " j" : "J-" + i.days}</span><div class="grow"><b>${esc(a.Numero_d_agrement || "#" + a.id)}</b> — ${esc(i.ent ? i.ent.Libelle : "")}<div class="meta">Fin le ${esc(fmtDate(i.fin))} · ${esc(a.Suivi_par || "non attribué")}</div></div></div>`).join("") || `<div class="empty">Aucune échéance dans les 4 mois</div>`}
+        </div></div>
+        <div class="card"><div class="card-h"><h3><span class="fr-icon-flag-line" aria-hidden="true"></span>À traiter</h3><span class="meta">${plural(alertsList.length, "point")}</span></div><div class="card-b alerts">
+          ${alertsList.map(({ a, x }) => `<div class="al" data-agr="${a.id}"><span class="fr-badge fr-badge--sm fr-badge--${x.lvl === "error" ? "error" : "warning"} fr-badge--no-icon">${esc(x.t)}</span><div class="grow"><b>${esc(a.Numero_d_agrement || "#" + a.id)}</b><div class="meta">${esc(refLabel(T.ENT, a.SIREN) || "—")}</div></div></div>`).join("") || `<div class="empty">Rien à signaler</div>`}
+        </div></div>
+        <div class="card"><div class="card-h"><h3><span class="fr-icon-equalizer-line" aria-hidden="true"></span>Répartition par état</h3></div><div class="card-b">${hb(etats, "etat")}</div></div>
+        <div class="card"><div class="card-h"><h3><span class="fr-icon-team-line" aria-hidden="true"></span>Charge par agent</h3></div><div class="card-b">${hb(suivis, "suivi")}</div></div>
+        <div class="card"><div class="card-h"><h3><span class="fr-icon-time-line" aria-hidden="true"></span>Derniers événements</h3><button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline" data-goto="evenements">Tout voir</button></div><div class="card-b">
+          <div class="tl">${recentEvts.map(e => `<div class="tl-i"><div class="tl-d">${esc(fmtDate(e.Date_de_l_evenement))} · ${esc(e.Saisi_par || "")}</div><b class="link" data-ent="${e.SIREN}">${esc(refLabel(T.ENT, e.SIREN) || "—")}</b> ${show(T.EVT, "Type", e.Type)}<div>${esc(String(e.Description || "").slice(0, 160))}</div></div>`).join("") || `<div class="empty">Aucun événement</div>`}</div>
+        </div></div>
+      </div>
+    </div>`;
+}
+$("#dash").addEventListener("click", e => {
+  const k = e.target.closest("[data-kpi]");
+  if (k) {
+    const v = k.dataset.kpi; resetAgrFilter();
+    if (v === "ent") return setView("entreprises");
+    if (v === "evt") return setView("evenements");
+    if (["echu", "proche", "bientot"].includes(v)) S.agrFilter.ech = v;
+    if (v === "alert") S.agrFilter.alert = "any";
+    return setView("agrements");
+  }
+  const mo = e.target.closest("[data-month]");
+  if (mo) { resetAgrFilter(); S.agrFilter.month = mo.dataset.month; S.agrFilter.sort = "ech"; return setView("agrements"); }
+  const et = e.target.closest("[data-etat]"); if (et) { resetAgrFilter(); S.agrFilter.etat = et.dataset.etat; return setView("agrements"); }
+  const su = e.target.closest("[data-suivi]"); if (su) { resetAgrFilter(); S.agrFilter.suivi = su.dataset.suivi; return setView("agrements"); }
+  const ag = e.target.closest("[data-agr]"); if (ag) return openAgr(Number(ag.dataset.agr));
+  const en = e.target.closest("[data-ent]"); if (en && Number(en.dataset.ent)) return openEnt(Number(en.dataset.ent));
+  const go = e.target.closest("[data-goto]"); if (go) return setView(go.dataset.goto);
+});
+function resetAgrFilter() { S.agrFilter = { q: "", ech: "", etat: "", suivi: "", month: null, alert: "" }; $("#qAgr").value = ""; }
+
+/* =====================================================================
+   VUE 2 — AGRÉMENTS (liste + fiche 360°)
+   ===================================================================== */
+const ECH_CHIPS = [["", "Toutes"], ["echu", "Échues"], ["proche", "< 90 j"], ["bientot", "< 6 mois"], ["ok", "À jour"], ["nc", "Sans date"]];
+function filteredAgr() {
+  const f = S.agrFilter; const terms = norm(f.q).split(/\s+/).filter(Boolean);
+  let list = rows(T.AGR).filter(a => {
+    const i = S.info.get(a.id);
+    if (f.ech && i.ech !== f.ech) return false;
+    if (f.etat && (a.ETAT || "Non renseigné") !== f.etat) return false;
+    if (f.suivi && (a.Suivi_par || "Non renseigné") !== f.suivi) return false;
+    if (f.alert && !i.alerts.some(x => x.lvl !== "info")) return false;
+    if (f.month) { if (!i.fin) return false; const d = new Date(i.fin * 1000); if (`${d.getUTCFullYear()}-${d.getUTCMonth()}` !== f.month) return false; }
+    return terms.every(t => i.search.includes(t));
+  });
+  const s = $("#sAgr").value;
+  const cmp = {
+    ech: (a, b) => (S.info.get(a.id).days ?? 1e9) - (S.info.get(b.id).days ?? 1e9),
+    num: (a, b) => String(a.Numero_d_agrement || "").localeCompare(String(b.Numero_d_agrement || ""), "fr", { numeric: true }),
+    ent: (a, b) => refLabel(T.ENT, a.SIREN).localeCompare(refLabel(T.ENT, b.SIREN), "fr"),
+    new: (a, b) => b.id - a.id
+  }[s];
+  return list.sort(cmp);
+}
+function fillSelect(sel, label, values, cur) {
+  sel.innerHTML = `<option value="">${esc(label)}</option>` + values.map(v => `<option${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+}
+function renderAgrements() {
+  const f = S.agrFilter;
+  $("#qAgr").value = f.q;
+  $("#chipsEch").innerHTML = ECH_CHIPS.map(([k, l]) => `<button class="chip" data-ech="${k}" aria-pressed="${f.ech === k}">${l}</button>`).join("") +
+    (f.alert ? `<button class="chip" data-clear="alert" aria-pressed="true">En anomalie ✕</button>` : "") +
+    (f.month ? `<button class="chip" data-clear="month" aria-pressed="true">${esc(new Date(Date.UTC(+f.month.split("-")[0], +f.month.split("-")[1], 1)).toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }))} ✕</button>` : "");
+  const uniq = col => [...new Set([...choices(T.AGR, col), ...rows(T.AGR).map(a => a[col] || "Non renseigné")])].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
+  fillSelect($("#fEtat"), "Tous les états", uniq("ETAT"), f.etat);
+  fillSelect($("#fSuivi"), "Tous les agents", uniq("Suivi_par"), f.suivi);
+  renderAgrList();
+  renderAgrDetail();
+}
+function renderAgrList() {
+  const list = filteredAgr(); S.agrVisible = list;
+  $("#mAgr").textContent = `${list.length} sur ${rows(T.AGR).length}`;
+  const q = S.agrFilter.q;
+  $("#lAgr").innerHTML = list.slice(0, 400).map(a => {
+    const i = S.info.get(a.id);
+    const al = i.alerts.filter(x => x.lvl !== "info");
+    return `<div class="item ${a.id === S.selAgr ? "active" : ""}" data-id="${a.id}" tabindex="-1" role="option" aria-selected="${a.id === S.selAgr}">
+      <div class="item-t"><span class="dot c-${i.ech}" title="Échéance"></span><span class="grow">${highlight(a.Numero_d_agrement || "Sans numéro #" + a.id, q)}</span>
+        ${i.days !== null ? `<span class="ech ech-${i.ech}">${i.days < 0 ? "échu" : "J-" + i.days}</span>` : ""}
+        ${al.length ? `<span class="fr-icon-flag-fill fr-icon--sm" style="color:var(--text-default-error)" title="${esc(al.map(x => x.t).join(" · "))}"></span>` : ""}</div>
+      <div class="item-s">${highlight(i.ent ? i.ent.Libelle || "" : "Aucune entreprise", q)}${i.ent && i.ent.SIREN ? " · " + highlight(i.ent.SIREN, q) : ""}</div>
+      <div class="item-s">${highlight(a.SIREN_Localite || (i.ent && i.ent.Localite) || "", q)}${a.ETAT ? ` · <b>${highlight(a.ETAT, q)}</b>` : ""}${a.Suivi_par ? " · " + esc(a.Suivi_par) : ""}</div>
+    </div>`;
+  }).join("") + (list.length > 400 ? `<div class="empty">… ${list.length - 400} autres, affinez la recherche</div>` : "")
+    || `<div class="empty">Aucun agrément ne correspond.<br><button class="fr-btn fr-btn--sm fr-btn--secondary fr-mt-2w" data-new="${T.AGR}">Créer un agrément</button></div>`;
+}
+$("#qAgr").addEventListener("input", e => { S.agrFilter.q = e.target.value; renderAgrList(); });
+$("#sAgr").addEventListener("change", renderAgrList);
+$("#fEtat").addEventListener("change", e => { S.agrFilter.etat = e.target.value; renderAgrList(); });
+$("#fSuivi").addEventListener("change", e => { S.agrFilter.suivi = e.target.value; renderAgrList(); });
+$("#chipsEch").addEventListener("click", e => {
+  const c = e.target.closest("[data-ech]"); if (c) { S.agrFilter.ech = c.dataset.ech; return renderAgrements(); }
+  const x = e.target.closest("[data-clear]"); if (x) { S.agrFilter[x.dataset.clear] = x.dataset.clear === "month" ? null : ""; renderAgrements(); }
+});
+$("#lAgr").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) selectAgr(Number(it.dataset.id)); });
+$("#qAgr").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); const first = S.agrVisible && S.agrVisible[0]; if (first) { selectAgr(first.id); $("#lAgr .item.active")?.focus(); } }
+});
+$("#lAgr").addEventListener("keydown", e => listNav(e, S.agrVisible, S.selAgr, selectAgr, "#lAgr", "#qAgr"));
+function listNav(e, list, cur, select, listSel, searchSel) {
+  if (!list || !list.length) return;
+  const i = list.findIndex(x => x.id === cur);
+  if (e.key === "ArrowDown") { e.preventDefault(); const n = list[Math.min(list.length - 1, i + 1)]; select(n.id); $(listSel + " .item.active")?.focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); if (i <= 0) return $(searchSel).focus(); select(list[i - 1].id); $(listSel + " .item.active")?.focus(); }
+}
+$("#btnCsv").addEventListener("click", () => exportCsv());
+
+function selectAgr(id, fromGrist = false) {
+  S.selAgr = id;
+  const a = rec(T.AGR, id); if (a && a.SIREN) S.selEnt = a.SIREN;
+  $$("#lAgr .item").forEach(it => { const on = Number(it.dataset.id) === id; it.classList.toggle("active", on); it.setAttribute("aria-selected", on); if (on) it.scrollIntoView({ block: "nearest" }); });
+  renderAgrDetail();
+  if (!fromGrist) syncCursor(T.AGR, id);
+}
+function openAgr(id) { S.selAgr = id; const a = rec(T.AGR, id); if (a && a.SIREN) S.selEnt = a.SIREN; setView("agrements"); syncCursor(T.AGR, id); }
+function openEnt(id) { S.selEnt = id; setView("entreprises"); syncCursor(T.ENT, id); }
+async function syncCursor(table, id) {
+  if (S.demo || S.boundTable !== table) return;
+  S.lastBoundRow = id;
+  try { await grist.setCursorPos({ rowId: id }); } catch (e) {}
+  try { await grist.setSelectedRows([id]); } catch (e) {}
+}
+
+function gauge(i) {
+  const R = 46, C = 2 * Math.PI * R;
+  let frac = 0, big = "—", small = "pas de date de fin";
+  if (i.fin && i.debut && i.fin > i.debut) frac = Math.max(0, Math.min(1, (i.fin - todaySec()) / (i.fin - i.debut)));
+  else if (i.days !== null) frac = i.days > 0 ? .5 : 0;
+  if (i.days !== null) { big = i.days < 0 ? "Échu" : i.days; small = i.days < 0 ? `depuis ${plural(-i.days, "jour")}` : `jour${i.days > 1 ? "s" : ""} restant${i.days > 1 ? "s" : ""}`; }
+  const col = { echu: "var(--text-default-error)", proche: "var(--text-default-warning)", bientot: "var(--text-default-info)", ok: "var(--text-default-success)", nc: "var(--border-default-grey)" }[i.ech];
+  return `<div class="gauge" title="Durée de vie restante de l'approbation"><svg width="112" height="112" viewBox="0 0 112 112">
+    <circle cx="56" cy="56" r="${R}" fill="none" stroke="var(--background-contrast-grey)" stroke-width="10"/>
+    <circle cx="56" cy="56" r="${R}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="${frac > 0 ? "round" : "butt"}" stroke-dasharray="${(frac * C).toFixed(1)} ${C.toFixed(1)}"/></svg>
+    <div class="g-txt"><b style="color:${col}">${big}</b><span>${small}</span></div></div>`;
+}
+function renderAgrDetail() {
+  const box = $("#dAgr"); const a = rec(T.AGR, S.selAgr);
+  $("#agrSplit").classList.toggle("has-sel", !!a);
+  if (!a) {
+    box.innerHTML = `<div class="empty" style="margin-top:12vh"><span class="fr-icon-cursor-line fr-icon--lg" aria-hidden="true"></span><p class="fr-mt-2w">Sélectionnez un agrément dans la liste<br>ou <button class="link" data-new="${T.AGR}">créez-en un nouveau</button>.</p><p class="meta">Astuce : <span class="kbd">/</span> pour chercher, <span class="kbd">↑</span> <span class="kbd">↓</span> pour parcourir, <span class="kbd">Ctrl K</span> pour tout piloter.</p></div>`;
+    return;
+  }
+  const i = S.info.get(a.id) || agrInfo(a, todaySec()); const ent = i.ent;
+  const sral = S.idx.sralByNum.get(norm(a.Numero_d_agrement)) || [];
+  const others = (S.idx.agrByEnt.get(a.SIREN) || []).filter(x => x.id !== a.id);
+  const evts = (S.idx.evtByEnt.get(a.SIREN) || []).slice().sort((x, y) => (y.Date_de_l_evenement || 0) - (x.Date_de_l_evenement || 0));
+  const etabs = S.idx.etabByEnt.get(a.SIREN) || [];
+  const contact = ent && /@/.test(ent.Contact || "") ? ent.Contact.trim() : "";
+  const lat = parseFloat(String(a.Latitude ?? "").replace(",", ".")), lon = parseFloat(String(a.Longitude ?? "").replace(",", "."));
+  const statusBadge = a.ETAT ? `<span class="fr-badge fr-badge--info fr-badge--no-icon">${esc(a.ETAT)}</span>` : "";
+  const resBadge = i.statutRes ? `<span class="fr-badge fr-badge--${/provisoire/i.test(i.statutRes) ? "warning" : /agr/i.test(i.statutRes) ? "success" : "new"}">RESYTAL : ${esc(i.statutRes)}</span>` : (a.Numero_d_agrement ? `<span class="fr-badge fr-badge--warning">Absent de RESYTAL</span>` : "");
+  const entBadge = ent && ent.Statut ? `<span class="fr-badge fr-badge--no-icon">${esc(ent.Statut)}</span>` : "";
+
+  box.innerHTML = `
+    <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-left-line fr-btn--icon-left back-mobile fr-mb-1w" data-back="agr">Liste</button>
+    <div class="hero">
+      <div>
+        <div class="meta">Agrément ${a.UUID ? "· " + esc(String(a.UUID).slice(0, 8)) : ""}</div>
+        <h2>${esc(a.Numero_d_agrement || "Sans numéro")}</h2>
+        <div class="sub">${ent ? `<button class="link" data-ent="${ent.id}">${esc(ent.Libelle || "Entreprise sans libellé")}</button> · SIREN ${esc(ent.SIREN || "—")} · ${esc(ent.Localite || a.SIREN_Localite || "")}` : "Aucune entreprise rattachée"}</div>
+        <div class="row fr-mt-1w">${statusBadge}${resBadge}${entBadge}${i.alerts.map(x => `<span class="fr-badge fr-badge--sm fr-badge--${x.lvl === "info" ? "info" : x.lvl}">${esc(x.t)}</span>`).join("")}</div>
+        <div class="actions">
+          <button class="fr-btn fr-btn--sm fr-icon-time-line fr-btn--icon-left" data-quick-evt>Consigner un événement</button>
+          ${contact ? `<a class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-mail-line fr-btn--icon-left" href="${esc(mailto(a, i))}" target="_blank" rel="noopener">Écrire</a>` : ""}
+          <button class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-edit-line fr-btn--icon-left" data-form="${T.AGR}:${a.id}">Fiche complète</button>
+          <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-clipboard-line fr-btn--icon-left" data-copy="${esc(resume(a, i))}">Copier le résumé</button>
+          ${!isNaN(lat) && !isNaN(lon) ? `<a class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-map-pin-2-line fr-btn--icon-left" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}">Carte</a>` : ""}
+          <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line" data-del="${T.AGR}:${a.id}" title="Supprimer l'agrément">Supprimer</button>
+        </div>
+      </div>
+      ${gauge(i)}
+    </div>
+
+    <div class="grid g2">
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-award-line" aria-hidden="true"></span>Agrément</h3><span class="meta">cliquez une valeur pour la modifier</span></div>
+        <div class="card-b">${fields(T.AGR, a, ["Numero_d_agrement", "SIREN", "ETAT", "Duree", "Suivi_par", "Contact_DRAAF", "Date_de_contrat", "Date_de_certificat", "Date_envoi", "Date_d_approbation_RESYTAL", "Date_de_fin_d_approbation", "Perimetre2"], ["Perimetre2"])}</div></div>
+
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-building-line" aria-hidden="true"></span>Entreprise</h3>
+        ${ent ? `<button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-right-s-line fr-btn--icon-right" data-ent="${ent.id}">Ouvrir</button>` : `<button class="fr-btn fr-btn--sm fr-btn--secondary" data-new="${T.ENT}">Créer l'entreprise</button>`}</div>
+        <div class="card-b">${ent ? fields(T.ENT, ent, ["SIREN", "Libelle", "Statut", "Contact", "Adresse", "Code_Postal", "Localite", "Date_de_creation", "Date_de_cessation", "Statuts_RESYTAL"]) : `<div class="empty">Rattachez une entreprise via le champ SIREN de l'agrément.</div>`}</div></div>
+    </div>
+
+    <div class="sec-title"><span class="fr-icon-time-line" aria-hidden="true"></span>Fil des événements de l'entreprise <span class="meta">(${evts.length})</span></div>
+    <div class="card"><div class="card-b">
+      ${ent ? quickEvtForm(ent.id) : ""}
+      ${timeline(evts, false)}
+    </div></div>
+
+    <div class="grid g2 fr-mt-2w">
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-database-line" aria-hidden="true"></span>RESYTAL</h3><span class="meta">${plural(i.res.length, "ligne")}</span></div>
+        <div class="card-b">${resytalBlock(i.res)}</div></div>
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-file-text-line" aria-hidden="true"></span>Fiche SRAL</h3>
+        ${sral.length ? "" : `<button class="fr-btn fr-btn--sm fr-btn--secondary" data-new-sral="${a.id}">Créer la fiche SRAL</button>`}</div>
+        <div class="card-b">${sral.length ? sral.map(s => sralBlock(s)).join("<hr>") : `<div class="empty">Aucune fiche SRAL pour ce numéro.</div>`}</div></div>
+    </div>
+
+    <div class="grid g2 fr-mt-2w">
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-award-line" aria-hidden="true"></span>Autres agréments de l'entreprise</h3>
+        ${ent ? `<button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line" data-new-agr-ent="${ent.id}" title="Nouvel agrément pour cette entreprise">Ajouter</button>` : ""}</div>
+        <div class="card-b">${others.length ? `<div class="pill-list">${others.map(o => { const oi = S.info.get(o.id); return `<div class="agr-pill" data-agr="${o.id}"><b>${esc(o.Numero_d_agrement || "#" + o.id)}</b><span class="ech ech-${oi.ech}">${oi.days === null ? "sans date" : oi.days < 0 ? "échu" : "J-" + oi.days}</span> <span class="meta">${esc(o.ETAT || "")}</span></div>`; }).join("")}</div>` : `<div class="empty">Aucun autre agrément</div>`}
+        ${hasCol(T.AGR, "Nombre_d_agrement_par_SIREN") && a.Nombre_d_agrement_par_SIREN ? `<div class="fr-mt-1w meta" style="white-space:pre-line">${esc(a.Nombre_d_agrement_par_SIREN)}</div>` : ""}</div></div>
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-map-pin-2-line" aria-hidden="true"></span>Établissements</h3>
+        ${ent ? `<button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line" data-new-etab="${ent.id}">Ajouter</button>` : ""}</div>
+        <div class="card-b">${etabTable(etabs)}</div></div>
+    </div>`;
+}
+function mailto(a, i) {
+  const subj = `Agrément ${a.Numero_d_agrement || ""} — ${i.ent ? i.ent.Libelle || "" : ""}`;
+  const body = `Madame, Monsieur,\n\nConcernant votre agrément n° ${a.Numero_d_agrement || ""}${i.fin ? ` (fin d'approbation prévue le ${fmtDate(i.fin)})` : ""},\n\n\n\nCordialement,\n${a.Suivi_par || ""}`;
+  return `mailto:${i.ent.Contact.trim()}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+}
+function resume(a, i) {
+  return [`Agrément ${a.Numero_d_agrement || ""}`, i.ent ? `${i.ent.Libelle || ""} (SIREN ${i.ent.SIREN || "—"}) — ${i.ent.Localite || ""}` : "Sans entreprise",
+    `État : ${a.ETAT || "—"} · RESYTAL : ${i.statutRes || "absent"}`, `Fin d'approbation : ${i.fin ? fmtDate(i.fin) : "—"}${i.days !== null ? ` (${i.days < 0 ? "échue" : "J-" + i.days})` : ""}`,
+    `Suivi par : ${a.Suivi_par || "—"}`, ...i.alerts.map(x => "⚠ " + x.t)].join("\n");
+}
+function resytalBlock(res) {
+  if (!res.length) return `<div class="empty">Aucune donnée RESYTAL pour ce numéro.</div>`;
+  const r0 = res[0];
+  const per = [...new Map(res.filter(r => r.Perimetre_approbation_Libelle).map(r => [r.Perimetre_approbation_Libelle + "|" + r.Perimetre_approbation_Etat, r])).values()];
+  const ua = new Set(res.map(r => r.Unite_d_activite_Identifiant_UA).filter(Boolean));
+  return `${fields(T.RES, r0, ["Approbation_Libelle_Approbation", "Approbation_Statut_Approbation", "Approbation_Date_de_debut_du_statut_approbation", "Entreprise_Raison_Sociale_ENT", "Etablissement_SIRET_Enseigne", "Etablissement_Commune_localisation_ETAB_", "Etablissement_Email", "Etablissement_Telephone_fixe"])}
+    <div class="sec-title">Périmètres (${per.length}) · ${plural(ua.size, "unité")} d'activité</div>
+    <table class="t"><thead><tr><th>Périmètre</th><th>État</th><th>Date</th></tr></thead><tbody>
+    ${per.map(r => `<tr><td>${esc(r.Perimetre_approbation_Libelle)}</td><td><span class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--${/valide/i.test(r.Perimetre_approbation_Etat || "") ? "success" : "warning"}">${esc(r.Perimetre_approbation_Etat || "—")}</span></td><td>${esc(fmtDate(r.Perimetre_approbation_Date_Etat))}</td></tr>`).join("") || `<tr><td colspan="3" class="nil">Aucun périmètre</td></tr>`}
+    </tbody></table>
+    <p class="meta fr-mt-1w">Les données RESYTAL sont modifiables ici, mais seront écrasées au prochain import.</p>`;
+}
+function sralBlock(s) {
+  const prio = ["Etat", "N_Agrement", "Enseigne", "Mail", "Adresse", "Code_Postal", "Localite", "Statut", "Date_Contrat", "Date_Certificat", "Distri_PRO", "Distri_GP", "APPLI", "CONST", "Conseil_strategique", "Conseil_specifique", "Controle", "Controle_PIM", "Agrement_def", "Agrement_prov", "Retrait_Agrement"];
+  const filled = prio.filter(c => hasCol(T.SRAL, c) && s[c] !== null && s[c] !== "" && s[c] !== undefined);
+  const rest = prio.filter(c => !filled.includes(c));
+  return `${fld(T.SRAL, s, "Commentaires_suivi_agrement", { wide: true, label: "Commentaires de suivi" })}
+    ${fields(T.SRAL, s, filled)}
+    <details class="fr-mt-1w"><summary class="meta" style="cursor:pointer">Champs vides (${rest.length}) — à compléter</summary>${fields(T.SRAL, s, rest)}</details>`;
+}
+function etabTable(etabs) {
+  if (!etabs.length) return `<div class="empty">Aucun établissement</div>`;
+  return `<table class="t"><thead><tr><th>SIRET</th><th>Libellé</th><th>Commune</th><th>Statut</th></tr></thead><tbody>${etabs.map(e =>
+    `<tr>${["SIRET", "Libelle", "Commune", "Statut"].map(c => `<td>${hasCol(T.ETAB, c) ? `<div class="fld-v ${isEditable(T.ETAB, c) ? "editable" : ""}" tabindex="0" data-t="${T.ETAB}" data-r="${e.id}" data-c="${c}">${show(T.ETAB, c, e[c])}</div>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function quickEvtForm(entId) {
+  const types = choices(T.EVT, "Type");
+  return `<form class="quick-evt" data-qe="${entId}">
+    <input type="date" class="fr-input sm" name="date" value="${toISO(todaySec())}" aria-label="Date de l'événement">
+    <div class="chips" aria-label="Type">${types.map(t => `<label class="chip"><input type="checkbox" name="type" value="${esc(t)}" hidden onchange="this.parentNode.setAttribute('aria-pressed',this.checked)"> ${esc(t)}</label>`).join("") || `<span class="meta">Type : définissez des choix dans la colonne Type</span>`}</div>
+    <textarea class="fr-input full" name="desc" rows="2" placeholder="Que s'est-il passé ? (Ctrl+Entrée pour consigner)"></textarea>
+    <div class="full row between"><span class="meta">Saisi par : renseigné automatiquement par Grist</span>
+      <button class="fr-btn fr-btn--sm fr-icon-send-plane-line fr-btn--icon-left" type="submit">Consigner</button></div>
+  </form>`;
+}
+function timeline(evts, showEnt) {
+  if (!evts.length) return `<div class="empty">Aucun événement consigné</div>`;
+  let lastMonth = "";
+  return `<div class="tl">${evts.map(e => {
+    const d = typeof e.Date_de_l_evenement === "number" ? new Date(e.Date_de_l_evenement * 1000) : null;
+    const mo = d ? d.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) : "Sans date";
+    const head = mo !== lastMonth ? `<div class="tl-month">${esc(mo)}</div>` : ""; lastMonth = mo;
+    return `${head}<div class="tl-i">
+      <div class="row between"><div class="tl-d">${esc(fmtDate(e.Date_de_l_evenement) || "sans date")} · ${esc(e.Saisi_par || "")} ${show(T.EVT, "Type", e.Type)}</div>
+        <div class="row"><button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line xs" data-form="${T.EVT}:${e.id}" title="Modifier">Modifier</button>
+        <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line xs" data-del="${T.EVT}:${e.id}" title="Supprimer">Supprimer</button></div></div>
+      ${showEnt ? `<b class="link" data-ent="${e.SIREN}">${esc(refLabel(T.ENT, e.SIREN) || "Sans entreprise")}</b>` : ""}
+      ${fld(T.EVT, e, "Description", { wide: true, nolabel: true })}
+      ${e.Rapport_de_situation ? `<details><summary class="meta" style="cursor:pointer">Rapport de situation</summary>${fld(T.EVT, e, "Rapport_de_situation", { wide: true })}</details>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+}
+document.addEventListener("submit", async e => {
+  const f = e.target.closest("[data-qe]"); if (!f) return;
+  e.preventDefault();
+  const fd = new FormData(f);
+  const fieldsObj = { SIREN: Number(f.dataset.qe), Date_de_l_evenement: fromISO(fd.get("date")), Description: fd.get("desc") || "" };
+  const types = fd.getAll("type"); if (hasCol(T.EVT, "Type")) fieldsObj.Type = ["L", ...types];
+  if (!fieldsObj.Description.trim() && !types.length) return toast("Décrivez l'événement ou choisissez un type", "warning");
+  await addRecord(T.EVT, fieldsObj, `Événement consigné pour ${refLabel(T.ENT, fieldsObj.SIREN)}`);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.closest && e.target.closest("[data-qe]")) { e.preventDefault(); e.target.closest("[data-qe]").requestSubmit(); }
+});
+
+/* =====================================================================
+   VUE 3 — ENTREPRISES
+   ===================================================================== */
+function filteredEnt() {
+  const f = S.entFilter; const terms = norm(f.q).split(/\s+/).filter(Boolean);
+  return rows(T.ENT).filter(r => {
+    if (f.statut && (r.Statut || "Non renseigné") !== f.statut) return false;
+    const s = norm([r.SIREN, r.Libelle, r.Localite, r.Code_Postal, r.Contact, r.Adresse].join(" "));
+    return terms.every(t => s.includes(t));
+  }).sort((a, b) => String(a.Libelle || "").localeCompare(String(b.Libelle || ""), "fr"));
+}
+function renderEntreprises() {
+  $("#qEnt").value = S.entFilter.q;
+  const vals = [...new Set([...choices(T.ENT, "Statut"), ...rows(T.ENT).map(r => r.Statut || "Non renseigné")])].sort();
+  fillSelect($("#fEntStatut"), "Tous les statuts", vals, S.entFilter.statut);
+  renderEntList(); renderEntDetail();
+}
+function renderEntList() {
+  const list = filteredEnt(); S.entVisible = list; const q = S.entFilter.q;
+  $("#mEnt").textContent = `${list.length} sur ${rows(T.ENT).length}`;
+  $("#lEnt").innerHTML = list.slice(0, 400).map(r => {
+    const n = (S.idx.agrByEnt.get(r.id) || []).length;
+    const worst = (S.idx.agrByEnt.get(r.id) || []).map(a => S.info.get(a.id).ech).sort((x, y) => ["echu", "proche", "bientot", "ok", "nc"].indexOf(x) - ["echu", "proche", "bientot", "ok", "nc"].indexOf(y))[0] || "nc";
+    return `<div class="item ${r.id === S.selEnt ? "active" : ""}" data-id="${r.id}" tabindex="-1" role="option">
+      <div class="item-t"><span class="dot c-${worst}"></span><span class="grow">${highlight(r.Libelle || "Sans libellé", q)}</span><span class="meta">${plural(n, "agrément")}</span></div>
+      <div class="item-s">SIREN ${highlight(r.SIREN || "—", q)} · ${highlight(r.Localite || "", q)}${r.Statut ? " · " + esc(r.Statut) : ""}${r.Duplica_dans_SIREN === true ? ' · <span class="err">SIREN en double</span>' : ""}</div>
+    </div>`;
+  }).join("") || `<div class="empty">Aucune entreprise.<br><button class="fr-btn fr-btn--sm fr-btn--secondary fr-mt-2w" data-new="${T.ENT}">Créer une entreprise</button></div>`;
+}
+$("#qEnt").addEventListener("input", e => { S.entFilter.q = e.target.value; renderEntList(); });
+$("#fEntStatut").addEventListener("change", e => { S.entFilter.statut = e.target.value; renderEntList(); });
+$("#lEnt").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) selectEnt(Number(it.dataset.id)); });
+$("#lEnt").addEventListener("keydown", e => listNav(e, S.entVisible, S.selEnt, selectEnt, "#lEnt", "#qEnt"));
+$("#qEnt").addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); const f = S.entVisible && S.entVisible[0]; if (f) { selectEnt(f.id); $("#lEnt .item.active")?.focus(); } } });
+function selectEnt(id, fromGrist = false) {
+  S.selEnt = id;
+  $$("#lEnt .item").forEach(it => { const on = Number(it.dataset.id) === id; it.classList.toggle("active", on); if (on) it.scrollIntoView({ block: "nearest" }); });
+  renderEntDetail();
+  if (!fromGrist) syncCursor(T.ENT, id);
+}
+function renderEntDetail() {
+  const box = $("#dEnt"); const r = rec(T.ENT, S.selEnt);
+  $("#entSplit").classList.toggle("has-sel", !!r);
+  if (!r) { box.innerHTML = `<div class="empty" style="margin-top:12vh"><span class="fr-icon-building-line fr-icon--lg" aria-hidden="true"></span><p class="fr-mt-2w">Sélectionnez une entreprise<br>ou <button class="link" data-new="${T.ENT}">créez-en une</button>.</p></div>`; return; }
+  const agrs = S.idx.agrByEnt.get(r.id) || [];
+  const evts = (S.idx.evtByEnt.get(r.id) || []).slice().sort((x, y) => (y.Date_de_l_evenement || 0) - (x.Date_de_l_evenement || 0));
+  const etabs = S.idx.etabByEnt.get(r.id) || [];
+  const res = S.idx.resByEnt.get(r.id) || [];
+  const srals = S.idx.sralByEnt.get(r.id) || [];
+  const tile = (n, l) => `<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  box.innerHTML = `
+    <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-left-line fr-btn--icon-left back-mobile fr-mb-1w" data-back="ent">Liste</button>
+    <div class="hero" style="border-top-color:var(--green-menthe-main-548)">
+      <div><div class="meta">Entreprise</div><h2>${esc(r.Libelle || "Sans libellé")}</h2>
+        <div class="sub">SIREN ${esc(r.SIREN || "—")} · ${esc([r.Adresse, r.Code_Postal, r.Localite].filter(x => x && x !== "Non renseigné").join(", "))}</div>
+        <div class="row fr-mt-1w">${r.Statut ? `<span class="fr-badge fr-badge--no-icon">${esc(r.Statut)}</span>` : ""}${r.Statuts_RESYTAL ? `<span class="fr-badge fr-badge--info fr-badge--no-icon">RESYTAL : ${esc(r.Statuts_RESYTAL)}</span>` : ""}${r.Duplica_dans_SIREN === true ? `<span class="fr-badge fr-badge--error">SIREN en double</span>` : ""}${r.Date_de_cessation ? `<span class="fr-badge fr-badge--error">Cessée le ${esc(fmtDate(r.Date_de_cessation))}</span>` : ""}</div>
+        <div class="actions">
+          <button class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" data-new-agr-ent="${r.id}">Nouvel agrément</button>
+          ${/@/.test(r.Contact || "") ? `<a class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-mail-line fr-btn--icon-left" href="mailto:${esc(r.Contact.trim())}" target="_blank" rel="noopener">Écrire</a>` : ""}
+          <button class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-edit-line fr-btn--icon-left" data-form="${T.ENT}:${r.id}">Fiche complète</button>
+          ${r.SIREN ? `<a class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-external-link-line fr-btn--icon-left" target="_blank" rel="noopener" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${encodeURIComponent(String(r.SIREN).replace(/\s/g, ""))}">Annuaire des entreprises</a>` : ""}
+          <button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line" data-del="${T.ENT}:${r.id}">Supprimer</button>
+        </div></div>
+      <div class="grid ent-tiles" style="grid-template-columns:repeat(2,104px);gap:8px">${tile(agrs.length, "agréments")}${tile(etabs.length, "établ.")}${tile(evts.length, "événements")}${tile(srals.length, "fiches SRAL")}</div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-building-line" aria-hidden="true"></span>Identité</h3></div><div class="card-b">${fields(T.ENT, r, ["SIREN", "Libelle", "Statut", "Contact", "Adresse", "Code_Postal", "Localite", "Date_de_creation", "Date_de_cessation", "A", "DATA_RESYTAL_Entreprise_SIREN_NUMAGRIN_ENT_"])}</div></div>
+      <div class="card"><div class="card-h"><h3><span class="fr-icon-award-line" aria-hidden="true"></span>Agréments</h3></div><div class="card-b">
+        ${agrs.length ? `<div class="pill-list">${agrs.map(o => { const oi = S.info.get(o.id); return `<div class="agr-pill" data-agr="${o.id}"><b>${esc(o.Numero_d_agrement || "#" + o.id)}</b><span class="ech ech-${oi.ech}">${oi.days === null ? "sans date" : oi.days < 0 ? "échu" : "J-" + oi.days}</span> <span class="meta">${esc(o.ETAT || "")}</span></div>`; }).join("")}</div>` : `<div class="empty">Aucun agrément</div>`}
+        ${res.length ? `<div class="sec-title">Approbations RESYTAL</div>${[...new Map(res.map(x => [x.Approbation_N_approbation, x])).values()].map(x => `<div class="mini">${esc(x.Approbation_N_approbation || "—")} — ${esc(x.Approbation_Statut_Approbation || "")} <span class="meta">${esc(fmtDate(x.Approbation_Date_de_debut_du_statut_approbation))}</span></div>`).join("")}` : ""}
+      </div></div>
+    </div>
+    <div class="sec-title"><span class="fr-icon-time-line" aria-hidden="true"></span>Fil des événements (${evts.length})</div>
+    <div class="card"><div class="card-b">${quickEvtForm(r.id)}${timeline(evts, false)}</div></div>
+    <div class="card fr-mt-2w"><div class="card-h"><h3><span class="fr-icon-map-pin-2-line" aria-hidden="true"></span>Établissements</h3><button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line" data-new-etab="${r.id}">Ajouter</button></div><div class="card-b">${etabTable(etabs)}</div></div>`;
+}
+
+/* =====================================================================
+   VUE 4 — ÉVÉNEMENTS
+   ===================================================================== */
+function renderEvents() {
+  const f = S.evtFilter; const terms = norm(f.q).split(/\s+/).filter(Boolean);
+  const list = rows(T.EVT).filter(e => {
+    if (f.type && !(Array.isArray(e.Type) && e.Type.includes(f.type))) return false;
+    const s = norm([refLabel(T.ENT, e.SIREN), e.Description, e.Rapport_de_situation, e.Saisi_par, Array.isArray(e.Type) ? e.Type.slice(1).join(" ") : ""].join(" "));
+    return terms.every(t => s.includes(t));
+  }).sort((a, b) => (b.Date_de_l_evenement || 0) - (a.Date_de_l_evenement || 0));
+  const types = choices(T.EVT, "Type");
+  const box = $("#evts");
+  const focused = document.activeElement && document.activeElement.id === "qEvt";
+  box.innerHTML = `
+    <div class="row between fr-mb-2w"><h2 class="fr-h4 fr-mb-0">Événements <span class="meta">${list.length} / ${rows(T.EVT).length}</span></h2>
+      <button class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" data-new="${T.EVT}">Nouvel événement</button></div>
+    <div class="row fr-mb-2w"><div class="search grow"><input id="qEvt" class="fr-input" type="search" placeholder="Rechercher dans les événements…" value="${esc(f.q)}"></div></div>
+    <div class="chips fr-mb-2w"><button class="chip" data-type="" aria-pressed="${!f.type}">Tous</button>${types.map(t => `<button class="chip" data-type="${esc(t)}" aria-pressed="${f.type === t}">${esc(t)}</button>`).join("")}</div>
+    <div class="card"><div class="card-b">${timeline(list.slice(0, 300), true)}</div></div>`;
+  const q = $("#qEvt");
+  q.addEventListener("input", e => { S.evtFilter.q = e.target.value; renderEvents(); });
+  if (focused) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+$("#evts").addEventListener("click", e => { const c = e.target.closest("[data-type]"); if (c) { S.evtFilter.type = c.dataset.type; renderEvents(); } });
+
+/* =====================================================================
+   VUE 5 — EXPLORATEUR DE TABLES
+   ===================================================================== */
+function renderExplorer() {
+  const tables = Object.keys(S.meta).sort((a, b) => a.localeCompare(b));
+  if (!S.exp.table || !S.meta[S.exp.table]) S.exp.table = tables.includes(T.AGR) ? T.AGR : tables[0];
+  const t = S.exp.table; const m = S.meta[t];
+  const cols = m.order;
+  const terms = norm(S.exp.q).split(/\s+/).filter(Boolean);
+  const list = rows(t).filter(r => !terms.length || terms.every(q => norm(cols.map(c => plain(t, c, r[c])).join(" ")).includes(q)));
+  const box = $("#explorer");
+  const focused = document.activeElement && document.activeElement.id === "qExp";
+  box.innerHTML = `
+    <div class="row fr-mb-2w">
+      <select class="fr-select sm" id="expTable" style="max-width:280px" aria-label="Table">${tables.map(x => `<option${x === t ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>
+      <div class="search grow"><input id="qExp" class="fr-input" type="search" placeholder="Filtrer les lignes…" value="${esc(S.exp.q)}"></div>
+      <span class="meta">${list.length} / ${rows(t).length} lignes · ${cols.length} colonnes</span>
+      <button class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" data-new="${esc(t)}">Ajouter</button>
+    </div>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th></th>${cols.map(c => `<th title="${esc(colMeta(t, c).type)}">${esc(colMeta(t, c).label)}${colMeta(t, c).isFormula ? ' <span class="fx">ƒ</span>' : ""}</th>`).join("")}</tr></thead>
+    <tbody>${list.slice(0, S.exp.limit).map(r => `<tr><td style="white-space:nowrap"><button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line xs" data-form="${esc(t)}:${r.id}" title="Ouvrir le formulaire">Formulaire</button></td>${cols.map(c => `<td><div class="fld-v ${isEditable(t, c) ? "editable" : ""}" ${isEditable(t, c) ? 'tabindex="0"' : ""} data-t="${esc(t)}" data-r="${r.id}" data-c="${esc(c)}">${show(t, c, r[c])}</div></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    ${list.length > S.exp.limit ? `<div class="fr-mt-2w"><button class="fr-btn fr-btn--sm fr-btn--secondary" id="expMore">Afficher ${Math.min(150, list.length - S.exp.limit)} lignes de plus</button></div>` : ""}
+    <p class="meta fr-mt-1w">Cliquez une cellule pour la modifier directement. Les colonnes ƒ sont calculées par Grist.</p>`;
+  $("#expTable").onchange = e => { S.exp = { table: e.target.value, q: "", limit: 150 }; renderExplorer(); };
+  const q = $("#qExp"); let tm;
+  q.oninput = e => { clearTimeout(tm); tm = setTimeout(() => { S.exp.q = e.target.value; S.exp.limit = 150; renderExplorer(); }, 200); };
+  if (focused) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  const more = $("#expMore"); if (more) more.onclick = () => { S.exp.limit += 150; renderExplorer(); };
+}
+
+/* =====================================================================
+   VUE 6 — JOURNAL DE SESSION
+   ===================================================================== */
+function renderJournal() {
+  $("#journal").innerHTML = `<h2 class="fr-h4">Journal de la session</h2>
+    <p class="meta">Toutes les modifications faites depuis ce widget pendant la session. Chacune peut être annulée (Ctrl+Z annule la dernière).</p>
+    ${S.journal.length ? `<div class="card"><div class="card-b alerts">${S.journal.map((j, k) => `<div class="al" style="cursor:default"><span class="fr-icon-${j.done ? "arrow-go-back" : "check"}-line" aria-hidden="true" style="color:${j.done ? "var(--text-mention-grey)" : "var(--text-default-success)"}"></span>
+      <div class="grow" style="${j.done ? "text-decoration:line-through;color:var(--text-mention-grey)" : ""}">${esc(j.label)}<div class="meta">${j.at.toLocaleTimeString("fr-FR")}</div></div>
+      ${j.undo && !j.done ? `<button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-go-back-line fr-btn--icon-left" data-undo="${k}">Annuler</button>` : ""}</div>`).join("")}</div></div>`
+      : `<div class="empty">Aucune modification pour l'instant.</div>`}`;
+}
+$("#journal").addEventListener("click", e => { const u = e.target.closest("[data-undo]"); if (u) undoEntry(S.journal[Number(u.dataset.undo)]); });
+
+/* =====================================================================
+   FORMULAIRES (création / modification complète)
+   ===================================================================== */
+const FORM_COLS = {
+  [T.AGR]: ["Numero_d_agrement", "SIREN", "ETAT", "Duree", "Suivi_par", "Contact_DRAAF", "Date_de_contrat", "Date_de_certificat", "Date_envoi", "Perimetre2"],
+  [T.ENT]: ["SIREN", "Libelle", "Statut", "Contact", "Adresse", "Code_Postal", "Localite", "Date_de_creation", "Date_de_cessation"],
+  [T.EVT]: ["SIREN", "Date_de_l_evenement", "Type", "Description", "Rapport_de_situation"],
+  [T.ETAB]: ["SIRET", "Libelle", "Commune", "SIREN", "Statut", "Interlocuteur_ETAB", "Date_de_creation_ETAB"]
+};
+const DEFAULT_SKIP = /^(UUID|Saisi_par|Cree_a|Derniere_mise_a_jour.*)$/;
+function openForm(table, id = null, prefill = {}) {
+  const r = id ? rec(table, id) : null;
+  const m = S.meta[table]; if (!m) return toast(`Table ${table} introuvable dans ce document`, "error");
+  let cols = (FORM_COLS[table] || m.order).filter(c => isEditable(table, c));
+  if (r) cols = [...cols, ...m.order.filter(c => isEditable(table, c) && !cols.includes(c))];
+  if (!r) cols = cols.filter(c => !DEFAULT_SKIP.test(c) || prefill[c] !== undefined);
+  const val = c => r ? r[c] : prefill[c];
+  const title = r ? `Modifier — ${refLabel(table, id) || "#" + id}` : `Créer — ${{ [T.AGR]: "agrément", [T.ENT]: "entreprise", [T.EVT]: "événement", [T.ETAB]: "établissement", [T.SRAL]: "fiche SRAL" }[table] || table}`;
+  const dlg = $("#modal");
+  dlg.innerHTML = `<form method="dialog" id="mForm">
+    <div class="m-h"><h2>${esc(title)}</h2><button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-close-line" data-close title="Fermer">Fermer</button></div>
+    <div class="m-b"><div class="form">
+      ${cols.map(c => { const cm = colMeta(table, c); const wide = cm.type === "ChoiceList" || LONG_COLS.test(c);
+        return `<div class="fr-input-group ${wide ? "wide" : ""}" style="margin:0"><label class="fr-label" for="">${esc(cm.label)}${cm.type.startsWith("Ref:") ? ` <span class="hint">(${esc(cm.refTable)})</span>` : ""}</label>${editorHTML(table, c, val(c), c)}</div>`; }).join("")}
+      <div class="suggest" id="mSuggest"></div>
+    </div>
+    ${!r ? `<p class="meta fr-mt-2w">Les colonnes formule et les valeurs par défaut (UUID, saisi par…) sont calculées par Grist à l'enregistrement.</p>` : ""}</div>
+    <div class="m-f">
+      ${r ? `<button type="button" class="fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left" data-mdel style="margin-right:auto">Supprimer</button>` : ""}
+      <button type="button" class="fr-btn fr-btn--secondary" data-close>Annuler</button>
+      <button type="submit" class="fr-btn fr-icon-save-line fr-btn--icon-left">${r ? "Enregistrer" : "Créer"}</button>
+    </div></form>`;
+  dlg.showModal();
+  const first = dlg.querySelector(".m-b input, .m-b select, .m-b textarea"); if (first) first.focus();
+  $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close());
+  const del = dlg.querySelector("[data-mdel]");
+  if (del) del.onclick = async () => { if (await confirmBox(`Supprimer « ${refLabel(table, id) || "#" + id} » ?`)) { dlg.close(); await removeRecord(table, id); } };
+  smartHints(table, dlg, !!r);
+  dlg.querySelector("#mForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const out = {}; const pending = [];
+    for (const c of cols) {
+      const el = dlg.querySelector(`[name="${CSS.escape(c)}"], [data-name="${CSS.escape(c)}"]`); if (!el) continue;
+      const res = readEditor(table, c, el);
+      if (!res.ok) pending.push({ c, ...res }); else out[c] = res.value;
+    }
+    for (const p of pending) {
+      if (p.refTable === T.ENT && await confirmBox(`L'entreprise « ${p.pendingRef} » n'existe pas. La créer maintenant ?`)) {
+        const isSiren = /^\d{9}$/.test(p.pendingRef.replace(/\s/g, ""));
+        const newId = await addRecord(T.ENT, isSiren ? { SIREN: p.pendingRef.replace(/\s/g, "") } : { Libelle: p.pendingRef }, `Entreprise créée : ${p.pendingRef}`);
+        out[p.c] = newId;
+      } else return toast(`« ${p.pendingRef} » introuvable dans ${p.refTable}`, "warning");
+    }
+    if (r) {
+      const changed = {}; const old = {};
+      for (const [c, v] of Object.entries(out)) if (JSON.stringify(r[c] ?? null) !== JSON.stringify(v ?? null) && !(r[c] == null && (v === "" || v === 0))) { changed[c] = v; old[c] = r[c]; }
+      dlg.close();
+      if (!Object.keys(changed).length) return toast("Aucune modification", "info");
+      await act([["UpdateRecord", table, id, changed]], `${Object.keys(changed).length} champ(s) modifié(s) — ${refLabel(table, id)}`, [["UpdateRecord", table, id, old]]);
+    } else {
+      for (const k of Object.keys(out)) if (out[k] === "" || out[k] === null || (Array.isArray(out[k]) && out[k].length === 1)) delete out[k];
+      dlg.close();
+      const newId = await addRecord(table, out, `Création dans ${table} : ${Object.values(out).find(v => typeof v === "string") || ""}`);
+      if (newId && table === T.AGR) openAgr(newId);
+      else if (newId && table === T.ENT) openEnt(newId);
+    }
+  };
+}
+/** Assistance à la saisie : rapprochement RESYTAL, doublons… */
+function smartHints(table, dlg, isEdit) {
+  const box = dlg.querySelector("#mSuggest");
+  if (table === T.AGR) {
+    const num = dlg.querySelector('[name="Numero_d_agrement"]'); const sir = dlg.querySelector('[name="SIREN"]');
+    if (!num) return;
+    const check = () => {
+      const v = norm(num.value); if (!v) { box.innerHTML = ""; return; }
+      const dup = S.idx.agrByNum.get(v) || [];
+      const res = S.idx.resByNum.get(v) || [];
+      let h = "";
+      if (dup.length && !isEdit) h += `<div class="fr-alert fr-alert--warning fr-alert--sm"><p>Ce numéro existe déjà : <button type="button" class="link" data-go-agr="${dup[0].id}">ouvrir l'agrément existant</button></p></div>`;
+      if (res.length) {
+        const r0 = res[0]; const entId = r0.Entreprise_SIREN_NUMAGRIN_ENT_;
+        h += `<div class="fr-alert fr-alert--info fr-alert--sm fr-mt-1w"><p>Trouvé dans RESYTAL : <b>${esc(r0.Entreprise_Raison_Sociale_ENT || refLabel(T.ENT, entId))}</b> — ${esc(r0.Approbation_Statut_Approbation || "")}
+          ${entId && sir ? ` <button type="button" class="link" data-fill-ent="${entId}">Rattacher cette entreprise</button>` : ""}</p></div>`;
+      }
+      box.innerHTML = h;
+    };
+    num.addEventListener("input", check); check();
+    box.addEventListener("click", e => {
+      const f = e.target.closest("[data-fill-ent]"); if (f && sir) { sir.value = refLabel(T.ENT, Number(f.dataset.fillEnt)); toast("Entreprise rattachée depuis RESYTAL", "info"); }
+      const g = e.target.closest("[data-go-agr]"); if (g) { dlg.close(); openAgr(Number(g.dataset.goAgr)); }
+    });
+  }
+  if (table === T.ENT && !isEdit) {
+    const s = dlg.querySelector('[name="SIREN"]'); if (!s) return;
+    s.addEventListener("input", () => {
+      const v = s.value.replace(/\s/g, "");
+      const ex = S.idx.entBySiren.get(v);
+      box.innerHTML = ex ? `<div class="fr-alert fr-alert--warning fr-alert--sm"><p>Ce SIREN existe déjà : <b>${esc(ex[0].Libelle || "")}</b></p></div>`
+        : v && !/^\d{9}$/.test(v) ? `<div class="fr-alert fr-alert--info fr-alert--sm"><p>Un SIREN comporte 9 chiffres.</p></div>` : "";
+    });
+  }
+}
+function confirmBox(msg) {
+  return new Promise(resolve => {
+    const d = document.createElement("dialog");
+    d.style.width = "min(460px,92vw)";
+    d.innerHTML = `<div class="m-h"><h2 style="font-size:18px">Confirmation</h2></div><div class="m-b"><p>${esc(msg)}</p></div>
+      <div class="m-f"><button class="fr-btn fr-btn--secondary" data-n>Non</button><button class="fr-btn" data-y>Oui</button></div>`;
+    document.body.appendChild(d); d.showModal();
+    const done = v => { d.close(); d.remove(); resolve(v); };
+    d.querySelector("[data-y]").onclick = () => done(true);
+    d.querySelector("[data-n]").onclick = () => done(false);
+    d.addEventListener("cancel", () => done(false));
+    d.querySelector("[data-y]").focus();
+  });
+}
+function newMenu() {
+  const items = [[T.AGR, "Agrément", "fr-icon-award-line"], [T.ENT, "Entreprise", "fr-icon-building-line"], [T.EVT, "Événement", "fr-icon-time-line"], [T.ETAB, "Établissement", "fr-icon-map-pin-2-line"], [T.SRAL, "Fiche SRAL", "fr-icon-file-text-line"]].filter(x => S.meta[x[0]]);
+  const dlg = $("#modal");
+  dlg.innerHTML = `<div class="m-h"><h2>Que voulez-vous créer ?</h2><button class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-close-line" data-close>Fermer</button></div>
+    <div class="m-b"><div class="grid g4">${items.map(([t, l, i]) => `<button class="kpi" data-new="${t}" style="text-align:left"><span class="${i} fr-icon--lg" aria-hidden="true" style="color:var(--text-action-high-blue-france)"></span><div class="n" style="font-size:18px;margin-top:8px">${l}</div><div class="l">${t}</div></button>`).join("")}</div></div>`;
+  dlg.showModal();
+  dlg.querySelector("[data-close]").onclick = () => dlg.close();
+}
+function contextPrefill(table) {
+  const ent = S.view === "agrements" ? (rec(T.AGR, S.selAgr) || {}).SIREN : S.view === "entreprises" ? S.selEnt : null;
+  if (table === T.EVT) return { SIREN: ent || 0, Date_de_l_evenement: todaySec() };
+  if (table === T.AGR && ent && S.view === "entreprises") return { SIREN: ent };
+  if (table === T.ETAB && ent) return { SIREN: ent };
+  return {};
+}
+
+/* ---------------- Actions globales déléguées ---------------- */
+document.addEventListener("click", async e => {
+  const n = e.target.closest("[data-new]"); if (n) { if ($("#modal").open) $("#modal").close(); return openForm(n.dataset.new, null, contextPrefill(n.dataset.new)); }
+  const f = e.target.closest("[data-form]"); if (f) { const [t, id] = f.dataset.form.split(":"); return openForm(t, Number(id)); }
+  const d = e.target.closest("[data-del]");
+  if (d) { const [t, id] = d.dataset.del.split(":"); if (await confirmBox(`Supprimer « ${refLabel(t, Number(id)) || "#" + id} » ? (annulable depuis le journal)`)) await removeRecord(t, Number(id)); return; }
+  const ae = e.target.closest("[data-new-agr-ent]"); if (ae) return openForm(T.AGR, null, { SIREN: Number(ae.dataset.newAgrEnt) });
+  const et = e.target.closest("[data-new-etab]"); if (et) return openForm(T.ETAB, null, { SIREN: Number(et.dataset.newEtab) });
+  const ns = e.target.closest("[data-new-sral]");
+  if (ns) { const a = rec(T.AGR, Number(ns.dataset.newSral)); const ent = rec(T.ENT, a.SIREN) || {};
+    return openForm(T.SRAL, null, { N_Agrement: a.Numero_d_agrement, SIREN2: a.SIREN || 0, Enseigne: ent.Libelle || "", Localite: ent.Localite || "", Mail: /@/.test(ent.Contact || "") ? ent.Contact : "" }); }
+  const c = e.target.closest("[data-copy]");
+  if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); toast("Résumé copié dans le presse-papiers", "info"); } catch (er) { toast("Copie impossible dans ce navigateur", "warning"); } return; }
+  const qe = e.target.closest("[data-quick-evt]"); if (qe) { const ta = $("#dAgr [data-qe] textarea"); if (ta) { ta.scrollIntoView({ block: "center", behavior: "smooth" }); ta.focus(); } return; }
+  const b = e.target.closest("[data-back]"); if (b) { if (b.dataset.back === "agr") { S.selAgr = null; renderAgrements(); } else { S.selEnt = null; renderEntreprises(); } return; }
+  if (e.target.closest("#v-agrements, #v-entreprises, #v-evenements")) {
+    const ag = e.target.closest("[data-agr]"); if (ag) return S.view === "agrements" ? selectAgr(Number(ag.dataset.agr)) : openAgr(Number(ag.dataset.agr));
+    const en = e.target.closest("[data-ent]"); if (en && Number(en.dataset.ent)) return openEnt(Number(en.dataset.ent));
+  }
+});
+
+/* ---------------- Export CSV ---------------- */
+function exportCsv() {
+  const list = S.agrVisible || [];
+  const head = ["N° agrément", "Entreprise", "SIREN", "Localité", "Contact", "État", "Statut RESYTAL", "Suivi par", "Date d'approbation", "Fin d'approbation", "Jours restants", "Anomalies"];
+  const lines = [head, ...list.map(a => { const i = S.info.get(a.id); return [a.Numero_d_agrement, i.ent && i.ent.Libelle, i.ent && i.ent.SIREN, i.ent && i.ent.Localite, i.ent && i.ent.Contact, a.ETAT, i.statutRes, a.Suivi_par, toISO(i.debut), toISO(i.fin), i.days, i.alerts.map(x => x.t).join(" | ")]; })];
+  const csv = "﻿" + lines.map(l => l.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `agrements_${toISO(todaySec())}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast(`${list.length} agrément(s) exporté(s)`, "info");
+}
+
+/* =====================================================================
+   PALETTE DE COMMANDES (Ctrl+K)
+   ===================================================================== */
+const PAL = { items: [], on: 0 };
+function openPalette() { const d = $("#palette"); $("#palIn").value = ""; renderPalette(); d.showModal(); $("#palIn").focus(); }
+function renderPalette() {
+  const q = norm($("#palIn").value); const terms = q.split(/\s+/).filter(Boolean);
+  const match = s => terms.every(t => norm(s).includes(t));
+  const actions = [
+    ["Nouvel agrément", "fr-icon-add-line", () => openForm(T.AGR, null, contextPrefill(T.AGR)), "Alt+N"],
+    ["Nouvelle entreprise", "fr-icon-building-line", () => openForm(T.ENT)],
+    ["Consigner un événement", "fr-icon-time-line", () => openForm(T.EVT, null, contextPrefill(T.EVT))],
+    ["Aller au pilotage", "fr-icon-dashboard-3-line", () => setView("pilotage")],
+    ["Agréments échus", "fr-icon-error-line", () => { resetAgrFilter(); S.agrFilter.ech = "echu"; setView("agrements"); }],
+    ["Échéances sous 90 jours", "fr-icon-warning-line", () => { resetAgrFilter(); S.agrFilter.ech = "proche"; setView("agrements"); }],
+    ["Agréments en anomalie", "fr-icon-flag-line", () => { resetAgrFilter(); S.agrFilter.alert = "any"; setView("agrements"); }],
+    ["Explorer les tables", "fr-icon-table-line", () => setView("explorer")],
+    ["Exporter les agréments (CSV)", "fr-icon-download-line", () => { if (!S.agrVisible) S.agrVisible = filteredAgr(); exportCsv(); }],
+    ["Annuler la dernière modification", "fr-icon-arrow-go-back-line", undoLast, "Ctrl+Z"],
+    ["Actualiser les données", "fr-icon-refresh-line", () => reload(), "Alt+R"],
+    ["Basculer thème clair / sombre", "fr-icon-contrast-line", toggleTheme]
+  ].filter(a => match(a[0])).map(a => ({ g: "Actions", l: a[0], i: a[1], run: a[2], k: a[3] || "" }));
+  const agr = terms.length ? rows(T.AGR).filter(a => terms.every(t => S.info.get(a.id).search.includes(t))).slice(0, 8)
+    .map(a => ({ g: "Agréments", l: a.Numero_d_agrement || "#" + a.id, s: refLabel(T.ENT, a.SIREN), i: "fr-icon-award-line", run: () => openAgr(a.id) })) : [];
+  const ent = terms.length ? rows(T.ENT).filter(r => match([r.SIREN, r.Libelle, r.Localite].join(" "))).slice(0, 6)
+    .map(r => ({ g: "Entreprises", l: r.Libelle || r.SIREN, s: `SIREN ${r.SIREN || "—"} · ${r.Localite || ""}`, i: "fr-icon-building-line", run: () => openEnt(r.id) })) : [];
+  PAL.items = [...agr, ...ent, ...actions]; PAL.on = 0;
+  let g = "";
+  $("#palL").innerHTML = PAL.items.map((it, k) => { const head = it.g !== g ? `<div class="pal-g">${it.g}</div>` : ""; g = it.g;
+    return `${head}<div class="pal-i ${k === 0 ? "on" : ""}" data-k="${k}"><span class="${it.i} fr-icon--sm" aria-hidden="true"></span><span>${highlight(it.l, q)}${it.s ? ` <span class="meta">${esc(it.s)}</span>` : ""}</span><small>${esc(it.k || "")}</small></div>`; }).join("")
+    || `<div class="empty">Aucun résultat</div>`;
+}
+function palMove(d) { PAL.on = Math.max(0, Math.min(PAL.items.length - 1, PAL.on + d)); $$("#palL .pal-i").forEach(el => { const on = Number(el.dataset.k) === PAL.on; el.classList.toggle("on", on); if (on) el.scrollIntoView({ block: "nearest" }); }); }
+function palRun(k) { const it = PAL.items[k]; if (!it) return; $("#palette").close(); it.run(); }
+$("#palIn").addEventListener("input", renderPalette);
+$("#palIn").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); palMove(1); }
+  if (e.key === "ArrowUp") { e.preventDefault(); palMove(-1); }
+  if (e.key === "Enter") { e.preventDefault(); palRun(PAL.on); }
+});
+$("#palL").addEventListener("click", e => { const it = e.target.closest(".pal-i"); if (it) palRun(Number(it.dataset.k)); });
+$("#palette").addEventListener("click", e => { if (e.target === $("#palette")) $("#palette").close(); });
+
+/* ---------------- Raccourcis clavier ---------------- */
+function undoLast() { const j = S.journal.find(x => x.undo && !x.done); if (j) undoEntry(j); else toast("Rien à annuler", "info"); }
+document.addEventListener("keydown", e => {
+  const inField = /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || "")) || e.target.isContentEditable;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+  if (e.altKey && e.key.toLowerCase() === "n") { e.preventDefault(); openForm(T.AGR, null, contextPrefill(T.AGR)); return; }
+  if (e.altKey && e.key.toLowerCase() === "r") { e.preventDefault(); reload(); return; }
+  if (inField || document.querySelector("dialog[open]")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undoLast(); return; }
+  if (e.key === "/") { e.preventDefault(); if (S.view !== "agrements" && S.view !== "entreprises") setView("agrements"); $(S.view === "entreprises" ? "#qEnt" : "#qAgr").focus(); }
+  if (/^[1-6]$/.test(e.key) && !e.altKey && !e.ctrlKey) setView(["pilotage", "agrements", "entreprises", "evenements", "explorer", "journal"][Number(e.key) - 1]);
+});
+$("#btnNew").onclick = newMenu;
+$("#btnPal").onclick = openPalette;
+$("#btnRefresh").onclick = () => reload();
+function toggleTheme() { const d = document.documentElement; const dark = d.getAttribute("data-fr-theme") !== "dark"; d.setAttribute("data-fr-theme", dark ? "dark" : "light"); d.setAttribute("data-fr-scheme", dark ? "dark" : "light"); localStorage.setItem("pilote.theme", dark ? "dark" : "light"); }
+$("#btnTheme").onclick = toggleTheme;
+if (localStorage.getItem("pilote.theme") === "dark") toggleTheme();
+
+/* =====================================================================
+   CHARGEMENT & SYNCHRONISATION AVEC GRIST
+   ===================================================================== */
+let reloading = null, reloadQueued = false;
+async function reload(silent) {
+  if (reloading) { reloadQueued = true; return reloading; }
+  reloading = (async () => {
+    try {
+      if (!S.loaded) await loadMeta();
+      await loadData();
+      S.loaded = true;
+      $("#loading").style.display = "none";
+      if (!document.querySelector(".view.on")) $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + S.view));
+      if (!editing) render();
+      if (!silent) toast("Données actualisées", "info");
+    } catch (e) {
+      console.error(e);
+      $("#loading").innerHTML = `<div class="fr-alert fr-alert--error" style="max-width:560px;text-align:left"><h3 class="fr-alert__title">Accès au document impossible</h3>
+        <p>Dans le panneau de droite de Grist (widget personnalisé), réglez <b>Accès</b> sur <b>Accès complet au document</b>, puis rechargez.<br><span class="meta">${esc(e.message || e)}</span></p></div>`;
+    } finally {
+      reloading = null;
+      if (reloadQueued) { reloadQueued = false; reload(true); }
+    }
+  })();
+  return reloading;
+}
+
+function boot() {
+  const inGrist = window.self !== window.top;
+  if (!inGrist) { S.demo = true; installDemo(); $("#demoBanner").hidden = false; }
+  grist.ready({ requiredAccess: "full", allowSelectBy: true });
+  // Table à laquelle le widget est rattaché (pour synchroniser le curseur)
+  (async () => { try { S.boundTable = await grist.selectedTable.getTableId(); } catch (e) {} })();
+  let t;
+  grist.onRecords(() => { clearTimeout(t); t = setTimeout(() => { if (S.loaded) reload(true); }, 300); });
+  grist.onRecord(r => {
+    if (!r || !S.loaded) return;
+    if (r.id === S.lastBoundRow) return;
+    S.lastBoundRow = r.id;
+    if (S.boundTable === T.AGR && r.id !== S.selAgr) { if (S.view === "agrements") selectAgr(r.id, true); else S.selAgr = r.id; }
+    if (S.boundTable === T.ENT && r.id !== S.selEnt) { if (S.view === "entreprises") selectEnt(r.id, true); else S.selEnt = r.id; }
+  });
+  $$(".view").forEach(s => s.classList.toggle("on", false));
+  $$("#nav button").forEach(b => b.dataset.view === S.view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  reload(true);
+}
+
+/* =====================================================================
+   MODE DÉMONSTRATION (hors Grist) — faux document en mémoire
+   ===================================================================== */
+function installDemo() {
+  const D = 86400, t0 = todaySec();
+  const schema = {
+    DATA_Entreprise: { SIREN: "Text", Libelle: "Text", Date_de_creation: "Date", Date_de_cessation: "Date", Statut: ["Choice", ["Actif", "Cessé", "En sommeil"]], Adresse: "Text", Code_Postal: "Text", Contact: "Text", A: "Bool", Localite: "Text", Duplica_dans_SIREN: "f:Bool", DATA_RESYTAL_Entreprise_SIREN_NUMAGRIN_ENT_: "f:Text", Statuts_RESYTAL: "f:Text" },
+    DATA_Agrement: { SIREN: "Ref:DATA_Entreprise", Numero_d_agrement: "Text", UUID: "Text", ETAT: ["Choice", ["En cours", "Agréé", "Renouvellement", "Retiré"]], Date_de_contrat: "Date", Date_de_certificat: "Date", Duree: ["Choice", ["Provisoire", "3 ans", "6 ans"]], Suivi_par: ["Choice", ["A. Martin", "C. Le Goff", "J. Riou"]], Contact_DRAAF: ["Choice", ["SRAL Rennes", "SRAL Quimper"]], Date_envoi: "Date", Perimetre2: ["ChoiceList", ["Distribution professionnels", "Distribution grand public", "Application en prestation", "Conseil indépendant"]], Date_d_approbation_RESYTAL: "f:Date", Duplica_dans_Libelle_de_l_entreprise: "f:Bool", Libelle_de_l_entreprise: "f:Text", Duplica_dans_Numero_d_agrement: "f:Bool", Date_de_fin_d_approbation: "f:Date", Nombre_d_agrement_par_SIREN: "f:Text", SIREN_Contact: "f:Text", SIREN_Localite: "f:Text", Statut: "f:Choice", Latitude: "f:Any", Longitude: "f:Any" },
+    DATA_Etablissement: { SIRET: "Text", Libelle: "Text", Commune: "Text", SIREN: "Ref:DATA_Entreprise", Statut: ["Choice", ["Actif", "Fermé"]], Interlocuteur_ETAB: "Text", Date_de_creation_ETAB: "Date" },
+    DATA_Evenements: { SIREN: "Ref:DATA_Entreprise", Type: ["ChoiceList", ["Contrôle", "Courrier", "Appel", "Visite", "Relance"]], Saisi_par: "Text", Rapport_de_situation: "Text", Date_de_l_evenement: "Date", Description: "Text", SIREN_Libelle: "f:Text" },
+    DATA_RESYTAL: { Approbation_N_approbation: "Text", Approbation_Statut_Approbation: "Text", Approbation_Libelle_Approbation: "Text", Approbation_Date_de_debut_du_statut_approbation: "Date", Entreprise_SIREN_NUMAGRIN_ENT_: "Ref:DATA_Entreprise", Entreprise_Raison_Sociale_ENT: "Text", Etablissement_Commune_localisation_ETAB_: "Text", Perimetre_approbation_Libelle: "Text", Perimetre_approbation_Etat: "Text", Perimetre_approbation_Date_Etat: "Date", Unite_d_activite_Identifiant_UA: "Text", Geolocalisation_completee_Latitude: "Text", Geolocalisation_completee_Longitude: "Text" },
+    DATA_SRAL: { Etat: ["Choice", ["Actif", "Inactif"]], N_Agrement: "Text", Enseigne: "Text", Adresse: "Text", Code_Postal: "Numeric", Localite: "Text", Mail: "Text", Statut: "Text", Date_Contrat: "Date", Commentaires_suivi_agrement: "Text", SIREN2: "Ref:DATA_Entreprise", Distri_PRO: "Text", Distri_GP: "Text", APPLI: "Text", Retrait_Agrement: "Text" }
+  };
+  const db = {}; let nextId = {};
+  const villes = ["Rennes", "Quimper", "Lorient", "Saint-Brieuc", "Vannes", "Brest", "Pontivy", "Morlaix", "Lamballe", "Redon", "Fougères", "Carhaix"];
+  const noms = ["Coop Armor Agri", "Triskalia Distribution", "Breizh Phyto Services", "Le Goff Espaces Verts", "Agri Conseil Ouest", "Jardinerie du Léon", "Sanders Bretagne", "ETA Morvan", "Paysages d'Iroise", "Terres de Cornouaille", "Négoce Riou", "Agrifor Argoat", "Semences du Trégor", "Golf & Gazons 35", "Phyto Centre Bretagne", "Les Serres de Plougastel"];
+  db.DATA_Entreprise = noms.map((n, k) => ({ id: k + 1, SIREN: String(380000000 + k * 7919137 % 600000000).slice(0, 9), Libelle: n, Date_de_creation: t0 - (3000 + k * 400) * D, Date_de_cessation: k === 9 ? t0 - 120 * D : null, Statut: k === 9 ? "Cessé" : "Actif", Adresse: `${k + 3} rue de la Mairie`, Code_Postal: String(29000 + k * 311).slice(0, 5), Contact: k % 5 === 4 ? "Aucun contact renseigné" : `contact@${n.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.fr`, A: false, Localite: villes[k % villes.length] }));
+  db.DATA_Agrement = []; db.DATA_RESYTAL = []; db.DATA_SRAL = []; db.DATA_Evenements = []; db.DATA_Etablissement = [];
+  let ag = 1, rs = 1;
+  const etats = ["Agréé", "Agréé", "En cours", "Renouvellement", "Agréé", "Retiré"];
+  const dur = ["6 ans", "3 ans", "Provisoire", "6 ans", "3 ans"];
+  db.DATA_Entreprise.forEach((e, k) => {
+    const n = k % 4 === 0 ? 2 : 1;
+    for (let j = 0; j < n; j++) {
+      const num = `BR0${String(1000 + k * 37 + j * 11).padStart(5, "0")}`;
+      const mois = { "Provisoire": 6, "3 ans": 36, "6 ans": 72 }[dur[(k + j) % dur.length]];
+      const debut = t0 - Math.round(mois * 30.44) * D + (((k * 53 + j * 31) % 420) - 60) * D;
+      db.DATA_Agrement.push({ id: ag++, SIREN: e.id, Numero_d_agrement: num, UUID: Math.random().toString(16).slice(2, 10) + "-demo", ETAT: etats[(k + j) % etats.length], Date_de_contrat: debut - 40 * D, Date_de_certificat: debut - 60 * D, Duree: dur[(k + j) % dur.length], Suivi_par: ["A. Martin", "C. Le Goff", "J. Riou"][k % 3], Contact_DRAAF: k % 2 ? "SRAL Rennes" : "SRAL Quimper", Date_envoi: debut - 20 * D, Perimetre2: ["L", "Distribution professionnels", ...(k % 2 ? ["Application en prestation"] : [])] });
+      if (k !== 6) ["Distribution professionnels", "Application en prestation"].forEach((p, pi) => db.DATA_RESYTAL.push({ id: rs++, Approbation_N_approbation: num, Approbation_Statut_Approbation: dur[(k + j) % dur.length] === "Provisoire" ? "Agréé provisoire" : "Agréé", Approbation_Libelle_Approbation: "Agrément produits phytopharmaceutiques", Approbation_Date_de_debut_du_statut_approbation: debut, Entreprise_SIREN_NUMAGRIN_ENT_: e.id, Entreprise_Raison_Sociale_ENT: e.Libelle.toUpperCase(), Etablissement_Commune_localisation_ETAB_: e.Localite.toUpperCase(), Perimetre_approbation_Libelle: p, Perimetre_approbation_Etat: pi ? "Valide provisoire" : "Valide", Perimetre_approbation_Date_Etat: debut, Unite_d_activite_Identifiant_UA: "UA" + rs, Geolocalisation_completee_Latitude: String(48.1 + (k % 5) * .12), Geolocalisation_completee_Longitude: String(-1.6 - (k % 7) * .35) }));
+    }
+    if (k % 3 !== 2) db.DATA_SRAL.push({ id: db.DATA_SRAL.length + 1, Etat: "Actif", N_Agrement: db.DATA_Agrement[db.DATA_Agrement.length - 1].Numero_d_agrement, Enseigne: e.Libelle, Localite: e.Localite, Mail: e.Contact, Statut: "Distributeur", Date_Contrat: t0 - 500 * D, Commentaires_suivi_agrement: k % 2 ? "Audit de renouvellement prévu.\nCertificat à actualiser." : "", SIREN2: e.id, Distri_PRO: "Oui", Distri_GP: k % 2 ? "Non" : "Oui", APPLI: "", Retrait_Agrement: "" });
+    db.DATA_Etablissement.push({ id: k + 1, SIRET: e.SIREN + "00012", Libelle: e.Libelle + " — siège", Commune: e.Localite, SIREN: e.id, Statut: "Actif", Interlocuteur_ETAB: "", Date_de_creation_ETAB: e.Date_de_creation });
+    for (let j = 0; j < (k % 3) + 1; j++) db.DATA_Evenements.push({ id: db.DATA_Evenements.length + 1, SIREN: e.id, Type: ["L", ["Contrôle", "Courrier", "Appel", "Visite", "Relance"][(k + j) % 5]], Saisi_par: ["A. Martin", "C. Le Goff"][j % 2], Rapport_de_situation: j === 0 && k % 4 === 0 ? "Stockage conforme, registre à jour." : "", Date_de_l_evenement: t0 - ((k * 13 + j * 29) % 200) * D, Description: ["Contrôle documentaire du registre des ventes.", "Envoi du courrier de renouvellement.", "Appel pour mise à jour du contact.", "Visite de l'entrepôt de stockage.", "Relance certificat d'entreprise manquant."][(k + j) % 5] });
+  });
+  // doublon volontaire
+  db.DATA_Agrement.push({ ...db.DATA_Agrement[2], id: ag++, UUID: "dup-demo" });
+  db.DATA_Agrement.push({ id: ag++, SIREN: 0, Numero_d_agrement: "BR099999", ETAT: "En cours", Perimetre2: null });
+  for (const t of Object.keys(db)) nextId[t] = Math.max(0, ...db[t].map(r => r.id)) + 1;
+
+  function recompute() {
+    const ent = new Map(db.DATA_Entreprise.map(r => [r.id, r]));
+    const resBy = new Map(); db.DATA_RESYTAL.forEach(r => { if (!resBy.has(r.Approbation_N_approbation)) resBy.set(r.Approbation_N_approbation, r); });
+    const numCount = {}; db.DATA_Agrement.forEach(a => numCount[a.Numero_d_agrement] = (numCount[a.Numero_d_agrement] || 0) + 1);
+    const sirCount = {}; db.DATA_Entreprise.forEach(e => sirCount[e.SIREN] = (sirCount[e.SIREN] || 0) + 1);
+    for (const a of db.DATA_Agrement) {
+      const e = ent.get(a.SIREN) || {}; const r = resBy.get(a.Numero_d_agrement);
+      a.Libelle_de_l_entreprise = e.Libelle || ""; a.SIREN_Contact = e.Contact || ""; a.SIREN_Localite = e.Localite || ""; a.Statut = e.Statut || "";
+      a.Date_d_approbation_RESYTAL = r ? r.Approbation_Date_de_debut_du_statut_approbation : null;
+      const mois = { "Provisoire": 6, "3 ans": 36, "6 ans": 72 }[a.Duree || (r && r.Approbation_Statut_Approbation === "Agréé provisoire" ? "Provisoire" : "")];
+      if (a.Date_d_approbation_RESYTAL && mois) { const d = new Date(a.Date_d_approbation_RESYTAL * 1000); d.setUTCMonth(d.getUTCMonth() + mois); a.Date_de_fin_d_approbation = d.getTime() / 1000; } else a.Date_de_fin_d_approbation = null;
+      a.Duplica_dans_Numero_d_agrement = !!a.Numero_d_agrement && numCount[a.Numero_d_agrement] > 1;
+      a.Duplica_dans_Libelle_de_l_entreprise = false;
+      a.Nombre_d_agrement_par_SIREN = db.DATA_Agrement.filter(x => x.SIREN && x.SIREN === a.SIREN).map(x => `${x.Numero_d_agrement} (${resBy.get(x.Numero_d_agrement) ? resBy.get(x.Numero_d_agrement).Approbation_Statut_Approbation : "hors RESYTAL"})`).join("\n");
+      a.Latitude = r ? r.Geolocalisation_completee_Latitude : null; a.Longitude = r ? r.Geolocalisation_completee_Longitude : null;
+    }
+    for (const e of db.DATA_Entreprise) {
+      const rr = db.DATA_RESYTAL.filter(r => r.Entreprise_SIREN_NUMAGRIN_ENT_ === e.id);
+      e.Duplica_dans_SIREN = sirCount[e.SIREN] > 1;
+      e.DATA_RESYTAL_Entreprise_SIREN_NUMAGRIN_ENT_ = rr.length ? e.SIREN : "Absent de RESYTAL";
+      e.Statuts_RESYTAL = [...new Set(rr.map(r => r.Approbation_Statut_Approbation))].sort().join(", ") || "Absent de RESYTAL";
+    }
+    for (const v of db.DATA_Evenements) v.SIREN_Libelle = (ent.get(v.SIREN) || {}).Libelle || "";
+  }
+  recompute();
+  const tables = Object.keys(schema);
+  const columnar = list => { const keys = new Set(["id"]); list.forEach(r => Object.keys(r).forEach(k => keys.add(k))); const o = {}; keys.forEach(k => o[k] = list.map(r => r[k] ?? null)); return o; };
+  const listeners = { records: [], record: [] };
+  window.grist = {
+    ready() {}, onRecords(f) { listeners.records.push(f); }, onRecord(f) { listeners.record.push(f); },
+    setCursorPos: async () => {}, setSelectedRows: async () => {},
+    selectedTable: { getTableId: async () => "DATA_Agrement" },
+    docApi: {
+      async fetchTable(name) {
+        if (name === "_grist_Tables") return { id: tables.map((t, i) => i + 1), tableId: tables, summarySourceTable: tables.map(() => 0) };
+        if (name === "_grist_Tables_column") {
+          const o = { id: [], parentId: [], colId: [], type: [], isFormula: [], formula: [], label: [], widgetOptions: [], parentPos: [] };
+          let n = 1; tables.forEach((t, ti) => Object.entries(schema[t]).forEach(([c, spec], ci) => {
+            let type = Array.isArray(spec) ? spec[0] : spec; const isF = type.startsWith("f:"); if (isF) type = type.slice(2);
+            o.id.push(n++); o.parentId.push(ti + 1); o.colId.push(c); o.type.push(type); o.isFormula.push(isF); o.formula.push(isF ? "$x" : "");
+            o.label.push(c.replace(/_/g, " ")); o.widgetOptions.push(JSON.stringify(Array.isArray(spec) ? { choices: spec[1] } : {})); o.parentPos.push(ci);
+          }));
+          return o;
+        }
+        return JSON.parse(JSON.stringify(columnar(db[name] || [])));
+      },
+      async applyUserActions(actions) {
+        const retValues = [];
+        for (const [kind, t, id, f] of actions) {
+          if (kind === "AddRecord") { const nid = nextId[t]++; const r = { id: nid, ...JSON.parse(JSON.stringify(f || {})) };
+            if (t === "DATA_Evenements" && !r.Saisi_par) r.Saisi_par = "Démo";
+            if (t === "DATA_Agrement" && !r.UUID) r.UUID = Math.random().toString(16).slice(2, 10) + "-demo";
+            db[t].push(r); retValues.push(nid); }
+          else if (kind === "UpdateRecord") { const r = db[t].find(x => x.id === id); if (r) Object.assign(r, JSON.parse(JSON.stringify(f))); retValues.push(null); }
+          else if (kind === "RemoveRecord") { db[t] = db[t].filter(x => x.id !== id); retValues.push(null); }
+          else throw new Error("Action non gérée en démo : " + kind);
+        }
+        recompute();
+        return { retValues };
+      }
+    }
+  };
+}
+
+boot();
+</script>
+</body>
+</html>
