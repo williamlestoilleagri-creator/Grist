@@ -132,7 +132,10 @@
   .tagl { display: inline-block; background: var(--background-action-low-blue-france); color: var(--text-action-high-blue-france); border-radius: 12px; padding: 0 8px; margin: 1px 2px 1px 0; font-size: 12px; }
   .savebar { position: sticky; bottom: 0; background: var(--background-default-grey); border: 1px solid var(--border-default-grey);
     padding: 10px 14px; display: flex; gap: 8px; align-items: center; box-shadow: 0 -4px 12px rgba(0,0,0,.08); z-index: 5; }
-  .savebar[hidden], [hidden] { display: none !important; }
+  [hidden] { display: none !important; }
+  .savebar { justify-content: flex-end; flex-wrap: wrap; }
+  .savebar.pending { border-color: var(--text-default-warning); box-shadow: 0 -4px 12px rgba(0,0,0,.08), inset 4px 0 0 var(--text-default-warning); }
+  .savebar.pending #nchg { color: var(--text-default-warning); }
   .links { display: flex; flex-wrap: wrap; gap: 6px; }
   .lnk { border: 1px solid var(--border-default-grey); background: var(--background-default-grey); padding: 6px 10px; cursor: pointer; font: inherit; text-align: left; color: inherit; }
   .lnk:hover { border-color: var(--background-action-high-blue-france); }
@@ -551,23 +554,27 @@ function renderFiche() {
     <form id="ff" class="card" autocomplete="off"><div class="form">${formHtml}</div></form>
     ${cfg.links && isAgr && ent ? `<div class="card"><h3>Entreprise</h3><div class="links"><button class="lnk" data-open="${ENT}:${ent.id}"><b>${esc(ent.Libelle || "Sans libellé")}</b><span class="meta">SIREN ${esc(ent.SIREN || "—")} — modifier la fiche entreprise</span></button></div></div>` : ""}
     ${cfg.links && agrs.length ? `<div class="card"><h3>${isAgr ? "Autres agréments de l'entreprise" : "Agréments de l'entreprise"}</h3><div class="links">${agrs.map(a => `<button class="lnk" data-open="${AGR}:${a.id}"><b>${esc(a.Numero_d_agrement || "#" + a.id)}</b><span class="meta">${esc(a.ETAT || "")}</span></button>`).join("")}</div></div>` : ""}
-    <div class="savebar" id="savebar" hidden>
-      <span class="grow"><b id="nchg"></b> <span class="meta">Ctrl+S pour enregistrer</span></span>
-      <button class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-arrow-go-back-line fr-btn--icon-left" type="button" id="reset">Annuler</button>
-      <button class="fr-btn fr-btn--sm fr-icon-save-line fr-btn--icon-left" type="button" id="save">Enregistrer</button>
+    <div class="savebar" id="savebar">
+      <span class="grow"><b id="nchg">Aucune modification en cours</b> <span class="meta">· Ctrl+S</span></span>
+      <button class="fr-btn fr-btn--secondary fr-icon-arrow-go-back-line fr-btn--icon-left" type="button" id="reset" disabled>Annuler les modifications</button>
+      <button class="fr-btn fr-icon-save-line fr-btn--icon-left" type="button" id="save">Enregistrer les modifications</button>
     </div>`;
+  S.dirty = false;
   const form = $("#ff");
   const update = () => {
     let n = 0;
     for (const c of cols) { const res = readField(t, c, form, r[c]); const ch = !res.ok || !same(r[c], res.v); $(`.f[data-c="${CSS.escape(c)}"]`, form).classList.toggle("changed", ch); if (ch) n++; }
-    $("#savebar").hidden = !n; $("#nchg").textContent = `${n} champ(s) modifié(s)`;
+    S.dirty = n > 0;
+    $("#savebar").classList.toggle("pending", S.dirty);
+    $("#nchg").textContent = n ? (n === 1 ? "1 modification non enregistrée" : `${n} modifications non enregistrées`) : "Aucune modification en cours";
+    $("#reset").disabled = !n;
   };
   form.addEventListener("input", update); form.addEventListener("change", update);
   form.addEventListener("submit", e => { e.preventDefault(); save(); });
   $("#save").onclick = save;
   $("#reset").onclick = () => renderFiche();
 }
-function dirty() { return !!$("#savebar") && !$("#savebar").hidden; }
+function dirty() { return !!S.dirty && !!$("#savebar"); }
 async function save() {
   const t = S.sel.t, id = S.sel.id, r = rec(t, id), form = $("#ff");
   const changed = {}, old = {};
@@ -576,19 +583,19 @@ async function save() {
     if (!res.ok) { toast(res.msg, "warning"); form.querySelector(`[name="${CSS.escape(c)}"]`)?.focus(); return; }
     if (!same(r[c], res.v)) { changed[c] = res.v; old[c] = r[c]; }
   }
-  if (!Object.keys(changed).length) return;
+  if (!Object.keys(changed).length) { toast("Aucune modification à enregistrer", "info"); return; }
   const btn = $("#save"); btn.disabled = true;
   try {
     await grist.docApi.applyUserActions([["UpdateRecord", t, id, changed]]);
     S.last = { t, id, old };
-    $("#savebar").hidden = true;
+    S.dirty = false;
     toast(`Fiche enregistrée (${Object.keys(changed).length} champ(s))`, "success", { label: "Annuler", run: undo });
     await reload(true);
   } catch (e) { console.error(e); toast("Échec de l'enregistrement : " + (e.message || e), "error"); btn.disabled = false; }
 }
 async function undo() {
   const l = S.last; if (!l) return;
-  try { await grist.docApi.applyUserActions([["UpdateRecord", l.t, l.id, l.old]]); S.last = null; toast("Modification annulée", "info"); $("#savebar") && ($("#savebar").hidden = true); await reload(true); renderFiche(); }
+  try { await grist.docApi.applyUserActions([["UpdateRecord", l.t, l.id, l.old]]); S.last = null; S.dirty = false; toast("Modification annulée", "info"); await reload(true); renderFiche(); }
   catch (e) { toast("Annulation impossible : " + (e.message || e), "error"); }
 }
 
