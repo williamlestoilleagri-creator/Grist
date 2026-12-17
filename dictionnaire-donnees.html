@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dictionnaire de données</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+  :root {
+    --bg: #f6f6f6;
+    --panel: #ffffff;
+    --ink: #161616;
+    --ink-soft: #666666;
+    --line: #dddddd;
+    --accent: #000091;
+    --accent-soft: #e3e3fd;
+    --ok: #18753c;
+    --ok-soft: #b8fec9;
+    --warn: #b34000;
+    --warn-soft: #ffe9e6;
+    --init: #695240;
+    --init-soft: #feecc2;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: Marianne, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  header h1 { font-size: 14px; margin: 0 6px 0 0; white-space: nowrap; }
+  select, input[type=search], button {
+    font: inherit;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    padding: 5px 8px;
+    color: var(--ink);
+  }
+  select#table { min-width: 240px; font-weight: 600; }
+  input[type=search] { min-width: 180px; flex: 1 1 180px; max-width: 320px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { opacity: .9; color: #fff; }
+  label.chk { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--ink-soft); cursor: pointer; }
+  .spacer { flex: 1; }
+
+  .stats {
+    padding: 6px 10px;
+    color: var(--ink-soft);
+    display: flex; flex-wrap: wrap; gap: 14px;
+    border-bottom: 1px solid var(--line);
+    background: #fafafa;
+  }
+  .stats b { color: var(--ink); }
+
+  main { flex: 1; overflow: auto; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--panel); }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: #eeeeee;
+    text-align: left;
+    font-weight: 700;
+    padding: 7px 8px;
+    border-bottom: 2px solid var(--accent);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  thead th:hover { background: #e5e5e5; }
+  thead th .arrow { color: var(--accent); font-size: 10px; margin-left: 3px; }
+  tbody td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tbody tr:hover td { background: #f5f5fe; }
+  tr.group td {
+    background: var(--accent-soft) !important;
+    font-weight: 700;
+    color: var(--accent);
+    position: sticky; top: 31px; z-index: 1;
+  }
+  .num { color: var(--ink-soft); text-align: right; width: 32px; }
+  .colname { font-weight: 600; }
+  .colid { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+  .desc { font-size: 11.5px; color: var(--ink-soft); font-style: italic; margin-top: 2px; max-width: 320px; }
+  .type { white-space: nowrap; }
+  .type .raw { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); display: block; }
+  .choices { font-size: 11px; color: var(--ink-soft); margin-top: 2px; max-width: 260px; }
+  .example { max-width: 280px; overflow-wrap: anywhere; }
+  .example .empty { color: #aaa; font-style: italic; }
+  .example .err { color: var(--warn); font-family: var(--mono); font-size: 11.5px; }
+  .chip {
+    display: inline-block; padding: 1px 7px; border-radius: 10px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .chip.yes { background: var(--ok-soft); color: var(--ok); }
+  .chip.no { background: #eeeeee; color: var(--ink-soft); }
+  .chip.init { background: var(--init-soft); color: var(--init); }
+  .chip.emptycol { background: var(--warn-soft); color: var(--warn); }
+  .formula-cell { min-width: 260px; }
+  .formula {
+    position: relative;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f8f8f8;
+    border: 1px solid #ececec;
+    border-left: 3px solid var(--accent);
+    border-radius: 3px;
+    padding: 5px 30px 5px 8px;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .formula.init { border-left-color: #c3992a; }
+  .formula .kw { color: #8b008b; font-weight: 600; }
+  .formula .str { color: #a31515; }
+  .formula .com { color: #008000; font-style: italic; }
+  .formula .ref { color: #0b5394; }
+  .formula-note { font-size: 10.5px; color: var(--init); margin-bottom: 2px; }
+  .copy {
+    position: absolute; top: 3px; right: 3px;
+    padding: 1px 5px; font-size: 11px; line-height: 1.4;
+    opacity: .55;
+  }
+  .copy:hover { opacity: 1; }
+  .fill { white-space: nowrap; min-width: 90px; }
+  .bar { height: 5px; background: #eee; border-radius: 3px; margin-top: 3px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); }
+  .bar.low > span { background: var(--warn); }
+
+  .msg { padding: 30px; text-align: center; color: var(--ink-soft); line-height: 1.6; }
+  .msg.error { color: var(--warn); }
+  .msg code { background: #eee; padding: 1px 4px; border-radius: 3px; }
+  .toast {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: #161616; color: #fff; padding: 7px 14px; border-radius: 4px;
+    font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .toast.show { opacity: .92; }
+  body.compact .formula { max-height: 4.5em; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📘 Dictionnaire de données</h1>
+  <select id="table" title="Table à décrire"></select>
+  <input type="search" id="search" placeholder="Rechercher une colonne, un type, une formule…">
+  <select id="kind" title="Filtrer par nature de colonne">
+    <option value="all">Toutes les colonnes</option>
+    <option value="formula">Formules uniquement</option>
+    <option value="data">Données uniquement</option>
+    <option value="init">Avec formule d'initialisation</option>
+  </select>
+  <label class="chk" title="Colonnes internes : manualSort, gristHelper_…, group des tables de résumé"><input type="checkbox" id="showTech"> Colonnes techniques</label>
+  <label class="chk" title="Tables de résumé générées par Grist (…_summary_…)"><input type="checkbox" id="showSummary"> Tables de résumé</label>
+  <label class="chk" title="Réduit la hauteur des formules longues"><input type="checkbox" id="compact"> Compact</label>
+  <span class="spacer"></span>
+  <button id="refresh" title="Relire la structure et les données">⟳ Actualiser</button>
+  <button id="copyTsv" title="Copier le tableau (à coller dans un tableur)">Copier</button>
+  <button id="csv" class="primary" title="Télécharger le dictionnaire en CSV">Export CSV</button>
+</header>
+
+<div class="stats" id="stats"></div>
+<main id="main"><div class="msg">Chargement…</div></main>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ======================================================================
+   État
+   ====================================================================== */
+const ALL = '__ALL__';
+const state = {
+  tables: [],          // [{rowId, tableId, isSummary}]
+  colsByTable: {},     // tableRowId -> [colMeta]
+  colById: {},         // colRowId -> colMeta
+  tableById: {},       // tableRowId -> table
+  dataCache: {},       // tableId -> data (fetchTable)
+  rows: [],            // lignes du dictionnaire actuellement affichées (avant filtre)
+  sort: { key: null, dir: 1 },
+};
+
+const $ = id => document.getElementById(id);
+const LS_KEY = 'grist-dico-donnees:' + location.pathname;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600);
+}
+function loadPrefs() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; } }
+function savePrefs() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      table: $('table').value, kind: $('kind').value,
+      showTech: $('showTech').checked, showSummary: $('showSummary').checked, compact: $('compact').checked,
+    }));
+  } catch (e) { /* stockage indisponible */ }
+}
+function withTimeout(p, ms, msg) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+}
+
+/* ======================================================================
+   Types Grist → libellés
+   ====================================================================== */
+const TYPE_LABELS = {
+  Text: 'Texte', Numeric: 'Numérique', Int: 'Entier', Bool: 'Booléen (case à cocher)',
+  Date: 'Date', DateTime: 'Date et heure', Choice: 'Choix', ChoiceList: 'Liste de choix',
+  Ref: 'Référence', RefList: 'Liste de références', Attachments: 'Pièces jointes',
+  Any: 'Quelconque (Any)', Id: 'Identifiant', ManualSortPos: 'Position (tri manuel)',
+  PositionNumber: 'Position', Blob: 'Binaire',
+};
+function splitType(type) {
+  const i = (type || '').indexOf(':');
+  return i < 0 ? [type || 'Any', ''] : [type.slice(0, i), type.slice(i + 1)];
+}
+function typeLabel(type) {
+  const [base, arg] = splitType(type);
+  const lbl = TYPE_LABELS[base] || base;
+  if (base === 'Ref' || base === 'RefList') return `${lbl} → ${arg}`;
+  if (base === 'DateTime' && arg) return `${lbl} (${arg})`;
+  return lbl;
+}
+function parseOptions(w) {
+  if (!w) return {};
+  if (typeof w === 'object') return w;
+  try { return JSON.parse(w) || {}; } catch (e) { return {}; }
+}
+function isTechnical(c, table) {
+  return c.colId === 'manualSort' || c.colId.startsWith('gristHelper_') ||
+         (table.isSummary && c.colId === 'group');
+}
+
+/* ======================================================================
+   Valeurs : vide, erreur, formatage de l'exemple
+   ====================================================================== */
+function isErr(v) { return Array.isArray(v) && v[0] === 'E'; }
+function isEmpty(v, baseType) {
+  if (v === null || v === undefined || v === '') return true;
+  if ((baseType === 'Ref') && v === 0) return true;
+  if (Array.isArray(v)) {
+    if (v[0] === 'L') return v.length <= 1;
+    if (v[0] === 'E') return false;
+  }
+  return false;
+}
+function fmtDate(sec) {
+  const d = new Date(sec * 1000);
+  return isNaN(d) ? String(sec) : d.toLocaleDateString('fr-FR', { timeZone: 'UTC' });
+}
+function fmtDateTime(sec, tz) {
+  const d = new Date(sec * 1000);
+  if (isNaN(d)) return String(sec);
+  try { return d.toLocaleString('fr-FR', { timeZone: tz || undefined }); }
+  catch (e) { return d.toLocaleString('fr-FR'); }
+}
+
+async function refDisplay(targetTableId, rowIds, visibleColRowId) {
+  const vis = state.colById[visibleColRowId];
+  if (!vis) return rowIds.map(id => '#' + id);
+  const data = await getData(targetTableId).catch(() => null);
+  if (!data || !data[vis.colId]) return rowIds.map(id => '#' + id);
+  const idx = new Map(data.id.map((id, i) => [id, i]));
+  return rowIds.map(id => {
+    const i = idx.get(id);
+    if (i === undefined) return '#' + id + ' (introuvable)';
+    const v = data[vis.colId][i];
+    return (v === null || v === '' || v === undefined) ? '#' + id : plainValue(v, vis.type);
+  });
+}
+
+// Formatage texte (sans résolution de références) — utilisé aussi pour l'export
+function plainValue(v, type) {
+  const [base, arg] = splitType(type);
+  if (v === null || v === undefined) return '';
+  if (isErr(v)) return '#' + (v[1] || 'Erreur') + (v[2] ? ' : ' + v[2] : '');
+  if (Array.isArray(v)) {
+    const code = v[0];
+    if (code === 'L') {
+      const items = v.slice(1);
+      if (base === 'Attachments') return items.length + ' pièce(s) jointe(s)';
+      if (base === 'RefList') return items.map(x => '#' + x).join(', ');
+      return items.map(x => plainValue(x, 'Any')).join(', ');
+    }
+    if (code === 'd') return fmtDate(v[1]);
+    if (code === 'D') return fmtDateTime(v[1], v[2]);
+    if (code === 'R' || code === 'r') return `${v[1]}[${Array.isArray(v[2]) ? v[2].join(',') : v[2]}]`;
+    if (code === 'O') return JSON.stringify(v[1]);
+    if (code === 'P') return '(en attente de calcul)';
+    if (code === 'C') return '(cellule censurée)';
+    return JSON.stringify(v);
+  }
+  switch (base) {
+    case 'Bool': return v ? 'Vrai' : 'Faux';
+    case 'Date': return typeof v === 'number' ? fmtDate(v) : String(v);
+    case 'DateTime': return typeof v === 'number' ? fmtDateTime(v, arg) : String(v);
+    case 'Numeric': case 'Int': return typeof v === 'number' ? v.toLocaleString('fr-FR', { maximumFractionDigits: 6 }) : String(v);
+    case 'Ref': return '#' + v;
+    default: return typeof v === 'object' ? JSON.stringify(v) : String(v);
+  }
+}
+
+async function exampleText(v, col) {
+  if (v === undefined) return '';
+  const [base, arg] = splitType(col.type);
+  if (base === 'Ref' && typeof v === 'number' && v > 0 && col.visibleCol) {
+    return (await refDisplay(arg, [v], col.visibleCol))[0];
+  }
+  if (base === 'RefList' && Array.isArray(v) && v[0] === 'L' && col.visibleCol) {
+    const ids = v.slice(1, 6);
+    const names = await refDisplay(arg, ids, col.visibleCol);
+    return names.join(', ') + (v.length - 1 > ids.length ? `, … (${v.length - 1})` : '');
+  }
+  return plainValue(v, col.type);
+}
+
+/* ======================================================================
+   Coloration (légère) des formules Python
+   ====================================================================== */
+const PY_KW = new Set(('and as assert break class continue def del elif else except False finally for from global if import in is ' +
+  'lambda None nonlocal not or pass raise return True try while with yield').split(' '));
+function highlight(code) {
+  let out = '', last = 0, m;
+  const src = code;
+  const re2 = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|[rfbu]{0,2}"(?:\\.|[^"\\\n])*"|[rfbu]{0,2}'(?:\\.|[^'\\\n])*')|(\$[A-Za-z_]\w*|\brec\.\w+)|\b([A-Za-z_]\w*)\b/g;
+  while ((m = re2.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    if (m[1]) out += `<span class="com">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="str">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="ref">${esc(m[3])}</span>`;
+    else if (m[4] && PY_KW.has(m[4])) out += `<span class="kw">${esc(m[4])}</span>`;
+    else out += esc(m[0]);
+    last = re2.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+
+/* ======================================================================
+   Chargement de la structure
+   ====================================================================== */
+async function getData(tableId) {
+  if (!state.dataCache[tableId]) state.dataCache[tableId] = grist.docApi.fetchTable(tableId);
+  return state.dataCache[tableId];
+}
+
+async function loadMeta() {
+  const T = await withTimeout(grist.docApi.fetchTable('_grist_Tables'), 20000,
+    "Pas de réponse de Grist. Vérifiez que l'accès du widget est réglé sur « Accès complet au document ».");
+  const C = await grist.docApi.fetchTable('_grist_Tables_column');
+
+  state.tables = []; state.colsByTable = {}; state.colById = {}; state.tableById = {};
+  T.id.forEach((rowId, i) => {
+    const tableId = T.tableId[i];
+    if (!tableId || tableId.startsWith('GristHidden_')) return;
+    const t = { rowId, tableId, isSummary: !!(T.summarySourceTable && T.summarySourceTable[i]) };
+    state.tables.push(t); state.tableById[rowId] = t; state.colsByTable[rowId] = [];
+  });
+  state.tables.sort((a, b) => a.tableId.localeCompare(b.tableId, 'fr', { sensitivity: 'base' }));
+
+  C.id.forEach((rowId, i) => {
+    const col = {
+      rowId,
+      parentId: C.parentId[i],
+      colId: C.colId[i],
+      label: C.label ? C.label[i] : C.colId[i],
+      type: C.type[i],
+      isFormula: !!C.isFormula[i],
+      formula: C.formula[i] || '',
+      description: C.description ? (C.description[i] || '') : '',
+      widgetOptions: parseOptions(C.widgetOptions ? C.widgetOptions[i] : null),
+      visibleCol: C.visibleCol ? C.visibleCol[i] : 0,
+      parentPos: C.parentPos ? C.parentPos[i] : i,
+      recalcWhen: C.recalcWhen ? C.recalcWhen[i] : 0,
+      recalcDeps: C.recalcDeps ? C.recalcDeps[i] : null,
+    };
+    state.colById[rowId] = col;
+    if (state.colsByTable[col.parentId]) state.colsByTable[col.parentId].push(col);
+  });
+  Object.values(state.colsByTable).forEach(list => list.sort((a, b) => a.parentPos - b.parentPos));
+}
+
+function fillTableSelect(prefTable) {
+  const sel = $('table');
+  const current = prefTable || sel.value;
+  const showSummary = $('showSummary').checked;
+  const list = state.tables.filter(t => showSummary || !t.isSummary);
+  sel.innerHTML = `<option value="${ALL}">— Toutes les tables (${list.length}) —</option>` +
+    list.map(t => `<option value="${esc(t.tableId)}">${esc(t.tableId)}${t.isSummary ? '  (résumé)' : ''} · ${state.colsByTable[t.rowId].filter(c => !isTechnical(c, t)).length} col.</option>`).join('');
+  sel.value = list.some(t => t.tableId === current) || current === ALL ? current : (list[0] ? list[0].tableId : ALL);
+}
+
+/* ======================================================================
+   Construction des lignes du dictionnaire
+   ====================================================================== */
+function formulaKind(c) {
+  if (c.isFormula && c.formula) return 'formula';      // colonne formule
+  if (c.isFormula && !c.formula) return 'emptycol';    // colonne vide (pas encore typée)
+  if (!c.isFormula && c.formula) return 'init';        // colonne de données avec formule d'initialisation
+  return 'data';
+}
+
+async function buildRowsForTable(t) {
+  const cols = state.colsByTable[t.rowId] || [];
+  let data = null, nbRows = 0, dataError = null;
+  try { data = await getData(t.tableId); nbRows = data.id ? data.id.length : 0; }
+  catch (e) { dataError = e.message || String(e); }
+
+  const rows = [];
+  for (const c of cols) {
+    const [base] = splitType(c.type);
+    const values = data && data[c.colId] ? data[c.colId] : [];
+    let example, filled = 0, errors = 0, trues = 0;
+    for (const v of values) {
+      if (isErr(v)) { errors++; continue; }
+      if (base === 'Bool') { if (v === true) trues++; if (v !== null && v !== undefined) filled++; }
+      else if (!isEmpty(v, base)) filled++;
+      if (example === undefined && !isEmpty(v, base) && !(base === 'Bool' && v === null)) example = v;
+    }
+    // Pas d'exemple valide : on montre éventuellement l'erreur
+    if (example === undefined && errors) example = values.find(isErr);
+    // Booléen : on préfère montrer un exemple "Vrai" s'il existe
+    if (base === 'Bool' && trues) example = true;
+
+    const kind = formulaKind(c);
+    const opts = c.widgetOptions || {};
+    rows.push({
+      table: t.tableId,
+      isSummary: t.isSummary,
+      pos: rows.length + 1,
+      colId: c.colId,
+      label: c.label || c.colId,
+      description: c.description,
+      type: c.type,
+      typeLabel: typeLabel(c.type),
+      choices: Array.isArray(opts.choices) ? opts.choices : [],
+      exampleRaw: example,
+      example: await exampleText(example, c),
+      exampleIsErr: isErr(example),
+      hasFormula: kind === 'formula',
+      kind,
+      formula: c.formula,
+      recalc: kind === 'init' ? recalcLabel(c) : '',
+      nbRows,
+      filled, errors, trues,
+      fillPct: nbRows ? Math.round(100 * (base === 'Bool' ? trues : filled) / nbRows) : null,
+      isBool: base === 'Bool',
+      technical: isTechnical(c, t),
+      dataError,
+    });
+  }
+  return rows;
+}
+function recalcLabel(c) {
+  // recalcWhen : 0 = à la création (et si dépendances modifiées), 1 = jamais, 2 = création + toute modification
+  if (c.recalcWhen === 2) return "recalculée à chaque modification de la ligne";
+  if (Array.isArray(c.recalcDeps) && c.recalcDeps.length > 1) return "recalculée si certaines colonnes changent";
+  return "appliquée à la création de la ligne";
+}
+
+async function loadSelection() {
+  const sel = $('table').value;
+  const main = $('main');
+  const tables = sel === ALL
+    ? state.tables.filter(t => $('showSummary').checked || !t.isSummary)
+    : state.tables.filter(t => t.tableId === sel);
+  main.innerHTML = `<div class="msg">Lecture de ${tables.length > 1 ? tables.length + ' tables' : 'la table ' + esc(sel)}…</div>`;
+  const rows = [];
+  let n = 0;
+  for (const t of tables) {
+    rows.push(...await buildRowsForTable(t));
+    n++;
+    if (tables.length > 1) main.innerHTML = `<div class="msg">Lecture des tables… ${n} / ${tables.length}</div>`;
+  }
+  state.rows = rows;
+  render();
+}
+
+/* ======================================================================
+   Filtre, tri, affichage
+   ====================================================================== */
+function visibleRows() {
+  const q = $('search').value.trim().toLowerCase();
+  const kind = $('kind').value;
+  const tech = $('showTech').checked;
+  let rows = state.rows.filter(r => {
+    if (!tech && r.technical) return false;
+    if (kind === 'formula' && !r.hasFormula) return false;
+    if (kind === 'data' && r.hasFormula) return false;
+    if (kind === 'init' && r.kind !== 'init') return false;
+    if (q) {
+      const hay = [r.table, r.colId, r.label, r.typeLabel, r.type, r.formula, r.example, r.description, r.choices.join(' ')].join('\n').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const { key, dir } = state.sort;
+  if (key) {
+    const val = r => {
+      switch (key) {
+        case 'pos': return r.pos;
+        case 'label': return r.label.toLowerCase();
+        case 'type': return r.typeLabel.toLowerCase();
+        case 'example': return (r.example || '').toLowerCase();
+        case 'hasFormula': return r.hasFormula ? 0 : r.kind === 'init' ? 1 : 2;
+        case 'formula': return (r.formula || '').toLowerCase();
+        case 'fill': return r.fillPct ?? -1;
+        default: return '';
+      }
+    };
+    rows = rows.slice().sort((a, b) => {
+      if (a.table !== b.table && $('table').value === ALL) return a.table.localeCompare(b.table);
+      const x = val(a), y = val(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * dir;
+    });
+  }
+  return rows;
+}
+
+const COLUMNS = [
+  { key: 'pos', label: '#' },
+  { key: 'label', label: 'Colonne' },
+  { key: 'type', label: 'Type de donnée' },
+  { key: 'example', label: 'Exemple' },
+  { key: 'hasFormula', label: 'Formule ?' },
+  { key: 'formula', label: 'Formule' },
+  { key: 'fill', label: 'Remplissage' },
+];
+
+function render() {
+  const rows = visibleRows();
+  const multi = $('table').value === ALL;
+  const all = state.rows.filter(r => $('showTech').checked || !r.technical);
+  const nbF = all.filter(r => r.hasFormula).length;
+  const nbI = all.filter(r => r.kind === 'init').length;
+  const tablesShown = [...new Set(all.map(r => r.table))];
+  const nbRowsTxt = multi ? '' : `<span>Lignes : <b>${(state.rows[0]?.nbRows ?? 0).toLocaleString('fr-FR')}</b></span>`;
+  $('stats').innerHTML =
+    (multi ? `<span>Tables : <b>${tablesShown.length}</b></span>` : '') +
+    `<span>Colonnes : <b>${all.length}</b></span>` +
+    `<span>Formules : <b>${nbF}</b></span>` +
+    `<span>Données : <b>${all.length - nbF}</b>${nbI ? ` (dont ${nbI} avec formule d'initialisation)` : ''}</span>` +
+    nbRowsTxt +
+    (rows.length !== all.length ? `<span>Affichées : <b>${rows.length}</b></span>` : '');
+
+  const main = $('main');
+  if (!state.rows.length) { main.innerHTML = '<div class="msg">Aucune colonne dans cette table.</div>'; return; }
+  if (!rows.length) { main.innerHTML = '<div class="msg">Aucune colonne ne correspond au filtre.</div>'; return; }
+
+  const head = '<tr>' + COLUMNS.map(c => {
+    const arrow = state.sort.key === c.key ? `<span class="arrow">${state.sort.dir > 0 ? '▲' : '▼'}</span>` : '';
+    return `<th data-key="${c.key}">${c.label}${arrow}</th>`;
+  }).join('') + '</tr>';
+
+  let body = '', lastTable = null;
+  rows.forEach((r, i) => {
+    if (multi && r.table !== lastTable) {
+      const n = rows.filter(x => x.table === r.table).length;
+      body += `<tr class="group"><td colspan="${COLUMNS.length}">${esc(r.table)}${r.isSummary ? ' (résumé)' : ''} — ${n} colonne(s) · ${r.nbRows.toLocaleString('fr-FR')} ligne(s)${r.dataError ? ' · données illisibles : ' + esc(r.dataError) : ''}</td></tr>`;
+      lastTable = r.table;
+    }
+    body += rowHtml(r, i);
+  });
+  main.innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  main._rows = rows;
+}
+
+function rowHtml(r, i) {
+  const name = `<div class="colname">${esc(r.label)}</div>` +
+    (r.label !== r.colId ? `<div class="colid">${esc(r.colId)}</div>` : `<div class="colid">${esc(r.colId)}</div>`) +
+    (r.description ? `<div class="desc">${esc(r.description)}</div>` : '');
+
+  const choices = r.choices.length
+    ? `<div class="choices" title="${esc(r.choices.join(', '))}">Choix : ${esc(r.choices.slice(0, 8).join(', '))}${r.choices.length > 8 ? '…' : ''}</div>` : '';
+  const type = `<span>${esc(r.typeLabel)}</span><span class="raw">${esc(r.type)}</span>${choices}`;
+
+  let ex;
+  if (r.exampleRaw === undefined || r.example === '') ex = '<span class="empty">(vide)</span>';
+  else if (r.exampleIsErr) ex = `<span class="err">${esc(r.example)}</span>`;
+  else { const t = r.example.length > 160 ? r.example.slice(0, 160) + '…' : r.example; ex = esc(t).replace(/\n/g, '<br>'); }
+
+  let chip, formula = '';
+  switch (r.kind) {
+    case 'formula':
+      chip = '<span class="chip yes">Oui</span>';
+      formula = `<pre class="formula">${highlight(r.formula)}<button class="copy" data-i="${i}" title="Copier la formule">⧉</button></pre>`;
+      break;
+    case 'init':
+      chip = '<span class="chip no">Non</span><br><span class="chip init" title="Colonne de données avec une formule d\'initialisation (valeur par défaut)">Init.</span>';
+      formula = `<div class="formula-note">Formule d'initialisation — ${esc(r.recalc)}</div><pre class="formula init">${highlight(r.formula)}<button class="copy" data-i="${i}" title="Copier la formule">⧉</button></pre>`;
+      break;
+    case 'emptycol':
+      chip = '<span class="chip emptycol" title="Colonne créée mais jamais remplie ni typée">Vide</span>';
+      break;
+    default:
+      chip = '<span class="chip no">Non</span>';
+  }
+
+  let fill = '';
+  if (r.nbRows) {
+    const pct = r.fillPct;
+    const what = r.isBool ? 'cochées' : 'remplies';
+    fill = `<span title="${(r.isBool ? r.trues : r.filled).toLocaleString('fr-FR')} / ${r.nbRows.toLocaleString('fr-FR')} lignes ${what}${r.errors ? ' — ' + r.errors + ' erreur(s)' : ''}">${pct} %${r.isBool ? ' cochées' : ''}${r.errors ? ` <span style="color:var(--warn)">· ${r.errors} err.</span>` : ''}</span>` +
+      `<div class="bar${pct < 20 ? ' low' : ''}"><span style="width:${pct}%"></span></div>`;
+  } else fill = '<span class="empty" style="color:#aaa">table vide</span>';
+
+  return `<tr>
+    <td class="num">${r.pos}</td>
+    <td>${name}</td>
+    <td class="type">${type}</td>
+    <td class="example">${ex}</td>
+    <td>${chip}</td>
+    <td class="formula-cell">${formula}</td>
+    <td class="fill">${fill}</td>
+  </tr>`;
+}
+
+/* ======================================================================
+   Copie / export
+   ====================================================================== */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* rien */ }
+    ta.remove(); return ok;
+  }
+}
+const EXPORT_HEADERS = ['Table', 'Position', 'Libellé', 'Identifiant (colId)', 'Description', 'Type', 'Type Grist',
+  'Choix', 'Exemple', 'Formule', 'Nature', 'Formule (code)', 'Lignes', 'Remplissage (%)', 'Erreurs'];
+function exportMatrix() {
+  const natures = { formula: 'Formule', init: "Donnée avec formule d'initialisation", data: 'Donnée', emptycol: 'Colonne vide' };
+  return visibleRows().map(r => [
+    r.table, r.pos, r.label, r.colId, r.description, r.typeLabel, r.type, r.choices.join(' | '),
+    r.example, r.hasFormula ? 'Oui' : 'Non', natures[r.kind], r.formula, r.nbRows,
+    r.fillPct ?? '', r.errors,
+  ]);
+}
+function toCsv(matrix) {
+  const cell = v => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return [EXPORT_HEADERS, ...matrix].map(row => row.map(cell).join(';')).join('\r\n');
+}
+function toTsv(matrix) {
+  const cell = v => { const s = String(v ?? ''); return /[\t\n\r"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return [EXPORT_HEADERS, ...matrix].map(row => row.map(cell).join('\t')).join('\n');
+}
+function downloadCsv() {
+  const sel = $('table').value;
+  const name = 'dictionnaire_' + (sel === ALL ? 'toutes_tables' : sel) + '.csv';
+  const url = URL.createObjectURL(new Blob(['\ufeff' + toCsv(exportMatrix())], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Export CSV téléchargé');
+}
+
+/* ======================================================================
+   Événements
+   ====================================================================== */
+$('table').addEventListener('change', () => { savePrefs(); state.sort = { key: null, dir: 1 }; loadSelection(); });
+$('search').addEventListener('input', () => render());
+$('kind').addEventListener('change', () => { savePrefs(); render(); });
+$('showTech').addEventListener('change', () => { savePrefs(); render(); });
+$('compact').addEventListener('change', () => { document.body.classList.toggle('compact', $('compact').checked); savePrefs(); });
+$('showSummary').addEventListener('change', () => {
+  const before = $('table').value;
+  fillTableSelect(); savePrefs();
+  if ($('table').value !== before || before === ALL) loadSelection();
+});
+$('refresh').addEventListener('click', async () => {
+  state.dataCache = {};
+  try { await loadMeta(); fillTableSelect(); await loadSelection(); toast('Structure actualisée'); }
+  catch (e) { showError(e); }
+});
+$('csv').addEventListener('click', downloadCsv);
+$('copyTsv').addEventListener('click', async () => {
+  toast(await copyText(toTsv(exportMatrix())) ? 'Tableau copié — collez-le dans un tableur' : 'Copie impossible');
+});
+$('main').addEventListener('click', async e => {
+  const th = e.target.closest('th[data-key]');
+  if (th) {
+    const key = th.dataset.key;
+    state.sort = state.sort.key === key ? { key, dir: -state.sort.dir } : { key, dir: 1 };
+    render(); return;
+  }
+  const btn = e.target.closest('button.copy');
+  if (btn) {
+    const r = $('main')._rows[+btn.dataset.i];
+    toast(await copyText(r.formula) ? 'Formule copiée' : 'Copie impossible');
+  }
+});
+
+function showError(e) {
+  $('stats').innerHTML = '';
+  $('main').innerHTML = `<div class="msg error"><b>Impossible de lire la structure du document.</b><br>${esc(e.message || e)}<br><br>
+    Dans le panneau de droite du widget, réglez <b>Accès</b> sur <code>Accès complet au document</code>.</div>`;
+}
+
+/* ======================================================================
+   Démarrage
+   ====================================================================== */
+(async function start() {
+  const prefs = loadPrefs();
+  $('kind').value = prefs.kind || 'all';
+  $('showTech').checked = !!prefs.showTech;
+  $('showSummary').checked = !!prefs.showSummary;
+  $('compact').checked = !!prefs.compact;
+  document.body.classList.toggle('compact', $('compact').checked);
+
+  if (window.self === window.top || typeof grist === 'undefined') {
+    $('main').innerHTML = `<div class="msg">Ce widget s'utilise dans Grist :<br>
+      ajoutez une vue <b>Widget personnalisé</b>, indiquez l'URL de cette page,<br>
+      puis réglez <b>Accès</b> sur <code>Accès complet au document</code>.</div>`;
+    return;
+  }
+  grist.ready({ requiredAccess: 'full', allowSelectBy: false });
+  try {
+    await loadMeta();
+    fillTableSelect(prefs.table);
+    await loadSelection();
+  } catch (e) { showError(e); }
+})();
+</script>
+</body>
+</html>
