@@ -1,189 +1,223 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-fr-scheme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dictionnaire de données</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.3/dist/dsfr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.3/dist/utility/icons/icons.min.css">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <style>
-  :root {
-    --bg: #f6f6f6;
-    --panel: #ffffff;
-    --ink: #161616;
-    --ink-soft: #666666;
-    --line: #dddddd;
-    --accent: #000091;
-    --accent-soft: #e3e3fd;
-    --ok: #18753c;
-    --ok-soft: #b8fec9;
-    --warn: #b34000;
-    --warn-soft: #ffe9e6;
-    --init: #695240;
-    --init-soft: #feecc2;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --sans: Marianne, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  /* Habillage complémentaire : uniquement des jetons de couleur DSFR */
+  html, body { height: 100%; margin: 0; }
   body {
-    font-family: var(--sans);
-    font-size: 13px;
-    color: var(--ink);
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
+    display: flex; flex-direction: column;
+    font-size: .875rem;
+    background: var(--background-default-grey);
+    color: var(--text-default-grey);
   }
-  header {
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-    padding: 8px 10px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-  header h1 { font-size: 14px; margin: 0 6px 0 0; white-space: nowrap; }
-  select, input[type=search], button {
-    font: inherit;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: #fff;
-    padding: 5px 8px;
-    color: var(--ink);
-  }
-  select#table { min-width: 240px; font-weight: 600; }
-  input[type=search] { min-width: 180px; flex: 1 1 180px; max-width: 320px; }
-  button { cursor: pointer; }
-  button:hover { border-color: var(--accent); color: var(--accent); }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button.primary:hover { opacity: .9; color: #fff; }
-  label.chk { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--ink-soft); cursor: pointer; }
-  .spacer { flex: 1; }
 
-  .stats {
-    padding: 6px 10px;
-    color: var(--ink-soft);
-    display: flex; flex-wrap: wrap; gap: 14px;
-    border-bottom: 1px solid var(--line);
-    background: #fafafa;
+  /* --- Bandeau (bloc-marque + titre) --- */
+  .dd-brand {
+    display: flex; align-items: center; gap: 1rem;
+    padding: .5rem 1rem;
+    border-bottom: 1px solid var(--border-default-grey);
+    box-shadow: 0 1px 3px rgba(0, 0, 18, .08);
   }
-  .stats b { color: var(--ink); }
+  .dd-brand .fr-logo { font-size: .7875rem; margin: 0; }
+  .dd-brand .dd-title { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; color: var(--text-title-grey); }
+  .dd-brand .dd-subtitle { margin: 0; font-size: .75rem; color: var(--text-mention-grey); }
+  .dd-brand .dd-sep { width: 1px; align-self: stretch; background: var(--border-default-grey); }
 
-  main { flex: 1; overflow: auto; }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--panel); }
-  thead th {
-    position: sticky; top: 0; z-index: 2;
-    background: #eeeeee;
-    text-align: left;
-    font-weight: 700;
-    padding: 7px 8px;
-    border-bottom: 2px solid var(--accent);
-    white-space: nowrap;
-    cursor: pointer;
-    user-select: none;
+  /* --- Barre d'outils --- */
+  .dd-toolbar {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1rem;
+    padding: .5rem 1rem .75rem;
+    background: var(--background-alt-grey);
+    border-bottom: 1px solid var(--border-default-grey);
   }
-  thead th:hover { background: #e5e5e5; }
-  thead th .arrow { color: var(--accent); font-size: 10px; margin-left: 3px; }
-  tbody td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--line);
+  .dd-toolbar .fr-select-group, .dd-toolbar .fr-input-group { margin: 0; }
+  .dd-toolbar .fr-label { font-size: .75rem; margin-bottom: .25rem; }
+  .dd-toolbar .fr-select, .dd-toolbar .fr-input { margin-top: 0; padding-top: .375rem; padding-bottom: .375rem; font-size: .875rem; }
+  .dd-field-table { min-width: 17rem; flex: 0 1 22rem; }
+  .dd-field-search { min-width: 12rem; flex: 1 1 14rem; max-width: 22rem; }
+  .dd-field-kind { min-width: 12rem; flex: 0 1 15rem; }
+  .dd-checks { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding-bottom: .375rem; }
+  .dd-checks .fr-checkbox-group { margin: 0; }
+  .dd-actions { margin-left: auto; padding-bottom: .125rem; }
+  .dd-actions.fr-btns-group { margin-bottom: 0; }
+  .dd-actions .fr-btn { margin-bottom: 0 !important; }
+
+  /* --- Indicateurs --- */
+  .dd-stats {
+    display: flex; flex-wrap: wrap; gap: .25rem 1.25rem;
+    padding: .375rem 1rem;
+    font-size: .75rem; color: var(--text-mention-grey);
+    border-bottom: 1px solid var(--border-default-grey);
+  }
+  .dd-stats b { color: var(--text-title-grey); }
+
+  /* --- Tableau redimensionnable --- */
+  main { flex: 1; overflow: auto; position: relative; }
+  table.dd-table {
+    table-layout: fixed;
+    border-collapse: separate; border-spacing: 0;
+    font-size: .875rem; line-height: 1.5rem;
+    background: var(--background-default-grey);
+  }
+  .dd-table thead th {
+    position: sticky; top: 0; z-index: 3;
+    text-align: left; font-weight: 700;
+    padding: .5rem .75rem;
+    background: var(--background-contrast-grey);
+    color: var(--text-title-grey);
+    border-bottom: 2px solid var(--border-plain-blue-france);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dd-table thead th button.dd-sort {
+    all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .25rem;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dd-table thead th button.dd-sort:focus-visible { outline: 2px solid #0a76f6; outline-offset: 2px; }
+  .dd-table thead th .dd-arrow { color: var(--text-action-high-blue-france); font-size: .75rem; }
+  .dd-table tbody td {
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--border-default-grey);
     vertical-align: top;
+    overflow: hidden; overflow-wrap: anywhere;
   }
-  tbody tr:hover td { background: #f5f5fe; }
-  tr.group td {
-    background: var(--accent-soft) !important;
+  .dd-table tbody tr.dd-row:nth-child(even) td { background: var(--background-alt-grey); }
+  .dd-table tbody tr.dd-row:hover td { background: var(--background-alt-blue-france); }
+  .dd-table tr.dd-group td {
+    position: sticky; z-index: 2;
+    background: var(--background-action-low-blue-france);
+    color: var(--text-action-high-blue-france);
     font-weight: 700;
-    color: var(--accent);
-    position: sticky; top: 31px; z-index: 1;
+    border-bottom: 1px solid var(--border-default-blue-france);
+    white-space: nowrap; overflow: visible;
   }
-  .num { color: var(--ink-soft); text-align: right; width: 32px; }
-  .colname { font-weight: 600; }
-  .colid { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
-  .desc { font-size: 11.5px; color: var(--ink-soft); font-style: italic; margin-top: 2px; max-width: 320px; }
-  .type { white-space: nowrap; }
-  .type .raw { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); display: block; }
-  .choices { font-size: 11px; color: var(--ink-soft); margin-top: 2px; max-width: 260px; }
-  .example { max-width: 280px; overflow-wrap: anywhere; }
-  .example .empty { color: #aaa; font-style: italic; }
-  .example .err { color: var(--warn); font-family: var(--mono); font-size: 11.5px; }
-  .chip {
-    display: inline-block; padding: 1px 7px; border-radius: 10px;
-    font-size: 11px; font-weight: 700; white-space: nowrap;
-  }
-  .chip.yes { background: var(--ok-soft); color: var(--ok); }
-  .chip.no { background: #eeeeee; color: var(--ink-soft); }
-  .chip.init { background: var(--init-soft); color: var(--init); }
-  .chip.emptycol { background: var(--warn-soft); color: var(--warn); }
-  .formula-cell { min-width: 260px; }
-  .formula {
-    position: relative;
-    margin: 0;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    line-height: 1.45;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    background: #f8f8f8;
-    border: 1px solid #ececec;
-    border-left: 3px solid var(--accent);
-    border-radius: 3px;
-    padding: 5px 30px 5px 8px;
-    max-height: 220px;
-    overflow: auto;
-  }
-  .formula.init { border-left-color: #c3992a; }
-  .formula .kw { color: #8b008b; font-weight: 600; }
-  .formula .str { color: #a31515; }
-  .formula .com { color: #008000; font-style: italic; }
-  .formula .ref { color: #0b5394; }
-  .formula-note { font-size: 10.5px; color: var(--init); margin-bottom: 2px; }
-  .copy {
-    position: absolute; top: 3px; right: 3px;
-    padding: 1px 5px; font-size: 11px; line-height: 1.4;
-    opacity: .55;
-  }
-  .copy:hover { opacity: 1; }
-  .fill { white-space: nowrap; min-width: 90px; }
-  .bar { height: 5px; background: #eee; border-radius: 3px; margin-top: 3px; overflow: hidden; }
-  .bar > span { display: block; height: 100%; background: var(--accent); }
-  .bar.low > span { background: var(--warn); }
 
-  .msg { padding: 30px; text-align: center; color: var(--ink-soft); line-height: 1.6; }
-  .msg.error { color: var(--warn); }
-  .msg code { background: #eee; padding: 1px 4px; border-radius: 3px; }
-  .toast {
-    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-    background: #161616; color: #fff; padding: 7px 14px; border-radius: 4px;
-    font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  /* Poignée de redimensionnement */
+  .dd-resizer {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 9px;
+    cursor: col-resize; z-index: 4; touch-action: none;
   }
-  .toast.show { opacity: .92; }
-  body.compact .formula { max-height: 4.5em; }
+  .dd-resizer::after {
+    content: ""; position: absolute; top: 20%; bottom: 20%; right: 3px; width: 2px;
+    background: var(--border-default-grey);
+  }
+  .dd-resizer:hover::after, .dd-resizer:focus-visible::after, .dd-resizer.is-active::after {
+    top: 0; bottom: 0; background: var(--border-plain-blue-france);
+  }
+  .dd-resizer:focus-visible { outline: 2px solid #0a76f6; outline-offset: -2px; }
+  body.dd-resizing, body.dd-resizing * { cursor: col-resize !important; user-select: none !important; }
+
+  /* Contenus de cellules */
+  .dd-num { color: var(--text-mention-grey); text-align: right; }
+  .dd-colname { font-weight: 700; color: var(--text-title-grey); }
+  .dd-colid, .dd-raw { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .75rem; color: var(--text-mention-grey); line-height: 1.25rem; }
+  .dd-desc { font-size: .75rem; color: var(--text-mention-grey); font-style: italic; line-height: 1.25rem; }
+  .dd-choices { font-size: .75rem; color: var(--text-mention-grey); line-height: 1.25rem; }
+  .dd-empty { color: var(--text-disabled-grey); font-style: italic; }
+  .dd-err { color: var(--text-default-error); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .75rem; }
+  .dd-table .fr-badge { margin: 0 .25rem .25rem 0; }
+
+  .dd-formula {
+    position: relative; margin: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .75rem; line-height: 1.25rem;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--background-alt-grey);
+    border: 1px solid var(--border-default-grey);
+    border-left: 3px solid var(--border-plain-blue-france);
+    padding: .375rem 2.25rem .375rem .5rem;
+    max-height: 14rem; overflow: auto;
+  }
+  .dd-formula.is-init { border-left-color: var(--border-plain-info); }
+  .dd-formula .kw { color: var(--text-action-high-purple-glycine); font-weight: 700; }
+  .dd-formula .str { color: var(--text-action-high-red-marianne); }
+  .dd-formula .com { color: var(--text-default-success); font-style: italic; }
+  .dd-formula .ref { color: var(--text-action-high-blue-france); }
+  .dd-formula-note { font-size: .75rem; color: var(--text-default-info); line-height: 1.25rem; margin-bottom: .125rem; }
+  .dd-formula .dd-copy { position: absolute; top: .125rem; right: .125rem; }
+  body.dd-compact .dd-formula { max-height: 4.25rem; }
+
+  .dd-fill { font-size: .75rem; white-space: nowrap; }
+  .dd-bar { height: .3125rem; background: var(--background-contrast-grey); margin-top: .25rem; overflow: hidden; }
+  .dd-bar > span { display: block; height: 100%; background: var(--background-action-high-blue-france); }
+  .dd-bar.is-low > span { background: var(--background-flat-warning); }
+  .dd-fill .dd-errcount { color: var(--text-default-error); }
+
+  .dd-msg { padding: 2rem 1rem; max-width: 46rem; margin: 0 auto; }
+  .dd-toast {
+    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    z-index: 10; margin: 0; min-width: 18rem; max-width: 90vw;
+    background: var(--background-default-grey);
+    opacity: 0; transition: opacity .2s; pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 18, .16);
+  }
+  .dd-toast.is-shown { opacity: 1; }
+
+  @media (max-width: 48em) {
+    .dd-brand .fr-logo, .dd-brand .dd-sep { display: none; }
+    .dd-actions { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>📘 Dictionnaire de données</h1>
-  <select id="table" title="Table à décrire"></select>
-  <input type="search" id="search" placeholder="Rechercher une colonne, un type, une formule…">
-  <select id="kind" title="Filtrer par nature de colonne">
-    <option value="all">Toutes les colonnes</option>
-    <option value="formula">Formules uniquement</option>
-    <option value="data">Données uniquement</option>
-    <option value="init">Avec formule d'initialisation</option>
-  </select>
-  <label class="chk" title="Colonnes internes : manualSort, gristHelper_…, group des tables de résumé"><input type="checkbox" id="showTech"> Colonnes techniques</label>
-  <label class="chk" title="Tables de résumé générées par Grist (…_summary_…)"><input type="checkbox" id="showSummary"> Tables de résumé</label>
-  <label class="chk" title="Réduit la hauteur des formules longues"><input type="checkbox" id="compact"> Compact</label>
-  <span class="spacer"></span>
-  <button id="refresh" title="Relire la structure et les données">⟳ Actualiser</button>
-  <button id="copyTsv" title="Copier le tableau (à coller dans un tableur)">Copier</button>
-  <button id="csv" class="primary" title="Télécharger le dictionnaire en CSV">Export CSV</button>
+<header class="dd-brand" role="banner">
+  <p class="fr-logo">République<br>Française</p>
+  <span class="dd-sep" aria-hidden="true"></span>
+  <div>
+    <p class="dd-title">Dictionnaire de données</p>
+    <p class="dd-subtitle">Colonnes, types, exemples et formules des tables du document</p>
+  </div>
 </header>
 
-<div class="stats" id="stats"></div>
-<main id="main"><div class="msg">Chargement…</div></main>
-<div class="toast" id="toast"></div>
+<div class="dd-toolbar" role="search">
+  <div class="fr-select-group dd-field-table">
+    <label class="fr-label" for="table">Table</label>
+    <select class="fr-select" id="table"></select>
+  </div>
+  <div class="fr-input-group dd-field-search">
+    <label class="fr-label" for="search">Rechercher</label>
+    <input class="fr-input" type="search" id="search" placeholder="Colonne, type, formule…">
+  </div>
+  <div class="fr-select-group dd-field-kind">
+    <label class="fr-label" for="kind">Nature des colonnes</label>
+    <select class="fr-select" id="kind">
+      <option value="all">Toutes les colonnes</option>
+      <option value="formula">Formules uniquement</option>
+      <option value="data">Données uniquement</option>
+      <option value="init">Avec formule d'initialisation</option>
+    </select>
+  </div>
+  <div class="dd-checks">
+    <div class="fr-checkbox-group fr-checkbox-group--sm">
+      <input type="checkbox" id="showTech">
+      <label class="fr-label" for="showTech">Colonnes techniques</label>
+    </div>
+    <div class="fr-checkbox-group fr-checkbox-group--sm">
+      <input type="checkbox" id="showSummary">
+      <label class="fr-label" for="showSummary">Tables de résumé</label>
+    </div>
+    <div class="fr-checkbox-group fr-checkbox-group--sm">
+      <input type="checkbox" id="compact">
+      <label class="fr-label" for="compact">Affichage compact</label>
+    </div>
+  </div>
+  <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-btns-group--icon-left dd-actions">
+    <li><button class="fr-btn fr-btn--tertiary fr-icon-refresh-line" id="refresh" title="Relire la structure et les données">Actualiser</button></li>
+    <li><button class="fr-btn fr-btn--tertiary fr-icon-arrow-left-right-line" id="resetWidths" title="Revenir aux largeurs de colonnes par défaut">Largeurs par défaut</button></li>
+    <li><button class="fr-btn fr-btn--secondary fr-icon-clipboard-line" id="copyTsv" title="Copier le tableau pour le coller dans un tableur">Copier</button></li>
+    <li><button class="fr-btn fr-icon-download-line" id="csv" title="Télécharger le dictionnaire au format CSV">Export CSV</button></li>
+  </ul>
+</div>
+
+<div class="dd-stats" id="stats" aria-live="polite"></div>
+<main id="main"><div class="dd-msg"><p>Chargement…</p></div></main>
+<div class="fr-alert fr-alert--success fr-alert--sm dd-toast" id="toast" role="status"><p id="toastText"></p></div>
 
 <script>
 'use strict';
@@ -208,9 +242,13 @@ const LS_KEY = 'grist-dico-donnees:' + location.pathname;
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function toast(text) {
-  const t = $('toast'); t.textContent = text; t.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600);
+function toast(text, ok = true) {
+  const t = $('toast');
+  $('toastText').textContent = text;
+  t.classList.toggle('fr-alert--success', ok);
+  t.classList.toggle('fr-alert--error', !ok);
+  t.classList.add('is-shown');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('is-shown'), 1800);
 }
 function loadPrefs() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; } }
 function savePrefs() {
@@ -488,13 +526,13 @@ async function loadSelection() {
   const tables = sel === ALL
     ? state.tables.filter(t => $('showSummary').checked || !t.isSummary)
     : state.tables.filter(t => t.tableId === sel);
-  main.innerHTML = `<div class="msg">Lecture de ${tables.length > 1 ? tables.length + ' tables' : 'la table ' + esc(sel)}…</div>`;
+  main.innerHTML = `<div class="dd-msg"><p>Lecture de ${tables.length > 1 ? tables.length + ' tables' : 'la table ' + esc(sel)}…</p></div>`;
   const rows = [];
   let n = 0;
   for (const t of tables) {
     rows.push(...await buildRowsForTable(t));
     n++;
-    if (tables.length > 1) main.innerHTML = `<div class="msg">Lecture des tables… ${n} / ${tables.length}</div>`;
+    if (tables.length > 1) main.innerHTML = `<div class="dd-msg"><p>Lecture des tables… ${n} / ${tables.length}</p></div>`;
   }
   state.rows = rows;
   render();
@@ -542,14 +580,27 @@ function visibleRows() {
 }
 
 const COLUMNS = [
-  { key: 'pos', label: '#' },
-  { key: 'label', label: 'Colonne' },
-  { key: 'type', label: 'Type de donnée' },
-  { key: 'example', label: 'Exemple' },
-  { key: 'hasFormula', label: 'Formule ?' },
-  { key: 'formula', label: 'Formule' },
-  { key: 'fill', label: 'Remplissage' },
+  { key: 'pos',        label: 'N°',             width: 56 },
+  { key: 'label',      label: 'Colonne',        width: 230 },
+  { key: 'type',       label: 'Type de donnée', width: 210 },
+  { key: 'example',    label: 'Exemple',        width: 230 },
+  { key: 'hasFormula', label: 'Formule ?',      width: 120 },
+  { key: 'formula',    label: 'Formule',        width: 400 },
+  { key: 'fill',       label: 'Remplissage',    width: 140 },
 ];
+const MIN_COL_WIDTH = 48;
+const WIDTH_KEY = 'grist-dico-donnees-largeurs:' + location.pathname;
+let colWidths = (() => {
+  try { return JSON.parse(localStorage.getItem(WIDTH_KEY)) || {}; } catch (e) { return {}; }
+})();
+function widthOf(key) {
+  const w = colWidths[key];
+  return Number.isFinite(w) && w >= MIN_COL_WIDTH ? w : COLUMNS.find(c => c.key === key).width;
+}
+function saveWidths() {
+  try { localStorage.setItem(WIDTH_KEY, JSON.stringify(colWidths)); } catch (e) { /* stockage indisponible */ }
+}
+function totalWidth() { return COLUMNS.reduce((s, c) => s + widthOf(c.key), 0); }
 
 function render() {
   const rows = visibleRows();
@@ -568,76 +619,154 @@ function render() {
     (rows.length !== all.length ? `<span>Affichées : <b>${rows.length}</b></span>` : '');
 
   const main = $('main');
-  if (!state.rows.length) { main.innerHTML = '<div class="msg">Aucune colonne dans cette table.</div>'; return; }
-  if (!rows.length) { main.innerHTML = '<div class="msg">Aucune colonne ne correspond au filtre.</div>'; return; }
+  if (!state.rows.length) { main.innerHTML = infoMsg('Aucune colonne dans cette table.'); return; }
+  if (!rows.length) { main.innerHTML = infoMsg('Aucune colonne ne correspond au filtre.'); return; }
 
+  const colgroup = '<colgroup>' + COLUMNS.map(c => `<col data-key="${c.key}" style="width:${widthOf(c.key)}px">`).join('') + '</colgroup>';
   const head = '<tr>' + COLUMNS.map(c => {
-    const arrow = state.sort.key === c.key ? `<span class="arrow">${state.sort.dir > 0 ? '▲' : '▼'}</span>` : '';
-    return `<th data-key="${c.key}">${c.label}${arrow}</th>`;
+    const sorted = state.sort.key === c.key;
+    const aria = sorted ? (state.sort.dir > 0 ? 'ascending' : 'descending') : 'none';
+    const arrow = sorted ? `<span class="dd-arrow" aria-hidden="true">${state.sort.dir > 0 ? '▲' : '▼'}</span>` : '';
+    return `<th scope="col" aria-sort="${aria}" data-key="${c.key}">` +
+      `<button type="button" class="dd-sort" data-key="${c.key}" title="Trier par « ${c.label} »">${c.label}${arrow}</button>` +
+      `<span class="dd-resizer" data-key="${c.key}" role="separator" aria-orientation="vertical" tabindex="0" ` +
+      `aria-label="Largeur de la colonne ${c.label} : flèches gauche et droite pour ajuster, Entrée pour revenir à la largeur par défaut" ` +
+      `aria-valuemin="${MIN_COL_WIDTH}" aria-valuenow="${widthOf(c.key)}" title="Glisser pour élargir ou rétrécir — double-clic : largeur par défaut"></span></th>`;
   }).join('') + '</tr>';
 
   let body = '', lastTable = null;
   rows.forEach((r, i) => {
     if (multi && r.table !== lastTable) {
       const n = rows.filter(x => x.table === r.table).length;
-      body += `<tr class="group"><td colspan="${COLUMNS.length}">${esc(r.table)}${r.isSummary ? ' (résumé)' : ''} — ${n} colonne(s) · ${r.nbRows.toLocaleString('fr-FR')} ligne(s)${r.dataError ? ' · données illisibles : ' + esc(r.dataError) : ''}</td></tr>`;
+      body += `<tr class="dd-group"><td colspan="${COLUMNS.length}">${esc(r.table)}${r.isSummary ? ' (résumé)' : ''} — ${n} colonne(s) · ${r.nbRows.toLocaleString('fr-FR')} ligne(s)${r.dataError ? ' · données illisibles : ' + esc(r.dataError) : ''}</td></tr>`;
       lastTable = r.table;
     }
     body += rowHtml(r, i);
   });
-  main.innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  main.innerHTML = `<table class="dd-table" style="width:${totalWidth()}px"><caption class="fr-sr-only">Dictionnaire de données</caption>${colgroup}<thead>${head}</thead><tbody>${body}</tbody></table>`;
   main._rows = rows;
+  placeGroupRows();
+}
+function placeGroupRows() {
+  const thead = $('main').querySelector('thead');
+  const h = thead ? thead.offsetHeight : 0;
+  $('main').querySelectorAll('tr.dd-group td').forEach(td => { td.style.top = h + 'px'; });
+}
+function infoMsg(text) {
+  return `<div class="dd-msg"><div class="fr-alert fr-alert--info fr-alert--sm"><p>${text}</p></div></div>`;
 }
 
 function rowHtml(r, i) {
-  const name = `<div class="colname">${esc(r.label)}</div>` +
-    (r.label !== r.colId ? `<div class="colid">${esc(r.colId)}</div>` : `<div class="colid">${esc(r.colId)}</div>`) +
-    (r.description ? `<div class="desc">${esc(r.description)}</div>` : '');
+  const name = `<div class="dd-colname">${esc(r.label)}</div><div class="dd-colid">${esc(r.colId)}</div>` +
+    (r.description ? `<div class="dd-desc">${esc(r.description)}</div>` : '');
 
   const choices = r.choices.length
-    ? `<div class="choices" title="${esc(r.choices.join(', '))}">Choix : ${esc(r.choices.slice(0, 8).join(', '))}${r.choices.length > 8 ? '…' : ''}</div>` : '';
-  const type = `<span>${esc(r.typeLabel)}</span><span class="raw">${esc(r.type)}</span>${choices}`;
+    ? `<div class="dd-choices" title="${esc(r.choices.join(', '))}">Choix : ${esc(r.choices.slice(0, 8).join(', '))}${r.choices.length > 8 ? '…' : ''}</div>` : '';
+  const type = `<div>${esc(r.typeLabel)}</div><div class="dd-raw">${esc(r.type)}</div>${choices}`;
 
   let ex;
-  if (r.exampleRaw === undefined || r.example === '') ex = '<span class="empty">(vide)</span>';
-  else if (r.exampleIsErr) ex = `<span class="err">${esc(r.example)}</span>`;
+  if (r.exampleRaw === undefined || r.example === '') ex = '<span class="dd-empty">(vide)</span>';
+  else if (r.exampleIsErr) ex = `<span class="dd-err">${esc(r.example)}</span>`;
   else { const t = r.example.length > 160 ? r.example.slice(0, 160) + '…' : r.example; ex = esc(t).replace(/\n/g, '<br>'); }
 
+  const badge = (cls, txt, title) => `<p class="fr-badge fr-badge--sm fr-badge--no-icon ${cls}"${title ? ` title="${title}"` : ''}>${txt}</p>`;
+  const copyBtn = `<button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-clipboard-line dd-copy" data-i="${i}" title="Copier la formule">Copier la formule</button>`;
   let chip, formula = '';
   switch (r.kind) {
     case 'formula':
-      chip = '<span class="chip yes">Oui</span>';
-      formula = `<pre class="formula">${highlight(r.formula)}<button class="copy" data-i="${i}" title="Copier la formule">⧉</button></pre>`;
+      chip = badge('fr-badge--success', 'Oui');
+      formula = `<pre class="dd-formula">${highlight(r.formula)}${copyBtn}</pre>`;
       break;
     case 'init':
-      chip = '<span class="chip no">Non</span><br><span class="chip init" title="Colonne de données avec une formule d\'initialisation (valeur par défaut)">Init.</span>';
-      formula = `<div class="formula-note">Formule d'initialisation — ${esc(r.recalc)}</div><pre class="formula init">${highlight(r.formula)}<button class="copy" data-i="${i}" title="Copier la formule">⧉</button></pre>`;
+      chip = badge('', 'Non') + badge('fr-badge--info', 'Init.', "Colonne de données avec une formule d'initialisation (valeur par défaut)");
+      formula = `<div class="dd-formula-note">Formule d'initialisation — ${esc(r.recalc)}</div><pre class="dd-formula is-init">${highlight(r.formula)}${copyBtn}</pre>`;
       break;
     case 'emptycol':
-      chip = '<span class="chip emptycol" title="Colonne créée mais jamais remplie ni typée">Vide</span>';
+      chip = badge('fr-badge--warning', 'Vide', 'Colonne créée mais jamais remplie ni typée');
       break;
     default:
-      chip = '<span class="chip no">Non</span>';
+      chip = badge('', 'Non');
   }
 
-  let fill = '';
+  let fill;
   if (r.nbRows) {
     const pct = r.fillPct;
     const what = r.isBool ? 'cochées' : 'remplies';
-    fill = `<span title="${(r.isBool ? r.trues : r.filled).toLocaleString('fr-FR')} / ${r.nbRows.toLocaleString('fr-FR')} lignes ${what}${r.errors ? ' — ' + r.errors + ' erreur(s)' : ''}">${pct} %${r.isBool ? ' cochées' : ''}${r.errors ? ` <span style="color:var(--warn)">· ${r.errors} err.</span>` : ''}</span>` +
-      `<div class="bar${pct < 20 ? ' low' : ''}"><span style="width:${pct}%"></span></div>`;
-  } else fill = '<span class="empty" style="color:#aaa">table vide</span>';
+    fill = `<span title="${(r.isBool ? r.trues : r.filled).toLocaleString('fr-FR')} / ${r.nbRows.toLocaleString('fr-FR')} lignes ${what}${r.errors ? ' — ' + r.errors + ' erreur(s)' : ''}">${pct} %${r.isBool ? ' cochées' : ''}${r.errors ? ` <span class="dd-errcount">· ${r.errors} err.</span>` : ''}</span>` +
+      `<div class="dd-bar${pct < 20 ? ' is-low' : ''}" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
+  } else fill = '<span class="dd-empty">table vide</span>';
 
-  return `<tr>
-    <td class="num">${r.pos}</td>
+  return `<tr class="dd-row">
+    <td class="dd-num">${r.pos}</td>
     <td>${name}</td>
-    <td class="type">${type}</td>
-    <td class="example">${ex}</td>
+    <td>${type}</td>
+    <td>${ex}</td>
     <td>${chip}</td>
-    <td class="formula-cell">${formula}</td>
-    <td class="fill">${fill}</td>
+    <td>${formula}</td>
+    <td class="dd-fill">${fill}</td>
   </tr>`;
 }
+
+/* ======================================================================
+   Redimensionnement des colonnes (souris, tactile, clavier)
+   ====================================================================== */
+function applyWidth(key, w) {
+  w = Math.max(MIN_COL_WIDTH, Math.round(w));
+  colWidths[key] = w;
+  const main = $('main');
+  const col = main.querySelector(`col[data-key="${key}"]`);
+  if (col) col.style.width = w + 'px';
+  const table = main.querySelector('table.dd-table');
+  if (table) table.style.width = totalWidth() + 'px';
+  const h = main.querySelector(`.dd-resizer[data-key="${key}"]`);
+  if (h) h.setAttribute('aria-valuenow', w);
+}
+function resetWidth(key) {
+  delete colWidths[key];
+  applyWidth(key, widthOf(key));
+  delete colWidths[key];
+  saveWidths(); placeGroupRows();
+}
+let drag = null;
+$('main').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.dd-resizer');
+  if (!h || e.button !== 0) return;
+  e.preventDefault();
+  drag = { key: h.dataset.key, startX: e.clientX, startW: widthOf(h.dataset.key), handle: h };
+  h.classList.add('is-active');
+  h.setPointerCapture(e.pointerId);
+  document.body.classList.add('dd-resizing');
+});
+$('main').addEventListener('pointermove', e => {
+  if (!drag) return;
+  applyWidth(drag.key, drag.startW + e.clientX - drag.startX);
+});
+function endDrag() {
+  if (!drag) return;
+  drag.handle.classList.remove('is-active');
+  document.body.classList.remove('dd-resizing');
+  drag = null;
+  saveWidths(); placeGroupRows();
+}
+$('main').addEventListener('pointerup', endDrag);
+$('main').addEventListener('pointercancel', endDrag);
+$('main').addEventListener('dblclick', e => {
+  const h = e.target.closest('.dd-resizer');
+  if (h) resetWidth(h.dataset.key);
+});
+$('main').addEventListener('keydown', e => {
+  const h = e.target.closest('.dd-resizer');
+  if (!h) return;
+  const key = h.dataset.key, step = e.shiftKey ? 64 : 16;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    applyWidth(key, widthOf(key) + (e.key === 'ArrowRight' ? step : -step));
+    saveWidths(); placeGroupRows();
+  } else if (e.key === 'Enter' || e.key === 'Home') {
+    e.preventDefault(); resetWidth(key);
+  }
+});
+window.addEventListener('resize', placeGroupRows);
 
 /* ======================================================================
    Copie / export
@@ -687,7 +816,7 @@ $('table').addEventListener('change', () => { savePrefs(); state.sort = { key: n
 $('search').addEventListener('input', () => render());
 $('kind').addEventListener('change', () => { savePrefs(); render(); });
 $('showTech').addEventListener('change', () => { savePrefs(); render(); });
-$('compact').addEventListener('change', () => { document.body.classList.toggle('compact', $('compact').checked); savePrefs(); });
+$('compact').addEventListener('change', () => { document.body.classList.toggle('dd-compact', $('compact').checked); savePrefs(); });
 $('showSummary').addEventListener('change', () => {
   const before = $('table').value;
   fillTableSelect(); savePrefs();
@@ -699,27 +828,34 @@ $('refresh').addEventListener('click', async () => {
   catch (e) { showError(e); }
 });
 $('csv').addEventListener('click', downloadCsv);
+$('resetWidths').addEventListener('click', () => {
+  colWidths = {}; saveWidths(); render(); toast('Largeurs par défaut rétablies');
+});
 $('copyTsv').addEventListener('click', async () => {
-  toast(await copyText(toTsv(exportMatrix())) ? 'Tableau copié — collez-le dans un tableur' : 'Copie impossible');
+  const ok = await copyText(toTsv(exportMatrix()));
+  toast(ok ? 'Tableau copié — collez-le dans un tableur' : 'Copie impossible', ok);
 });
 $('main').addEventListener('click', async e => {
-  const th = e.target.closest('th[data-key]');
+  const th = e.target.closest('button.dd-sort');
   if (th) {
     const key = th.dataset.key;
     state.sort = state.sort.key === key ? { key, dir: -state.sort.dir } : { key, dir: 1 };
     render(); return;
   }
-  const btn = e.target.closest('button.copy');
+  const btn = e.target.closest('button.dd-copy');
   if (btn) {
     const r = $('main')._rows[+btn.dataset.i];
-    toast(await copyText(r.formula) ? 'Formule copiée' : 'Copie impossible');
+    const ok = await copyText(r.formula);
+    toast(ok ? 'Formule copiée' : 'Copie impossible', ok);
   }
 });
 
 function showError(e) {
   $('stats').innerHTML = '';
-  $('main').innerHTML = `<div class="msg error"><b>Impossible de lire la structure du document.</b><br>${esc(e.message || e)}<br><br>
-    Dans le panneau de droite du widget, réglez <b>Accès</b> sur <code>Accès complet au document</code>.</div>`;
+  $('main').innerHTML = `<div class="dd-msg"><div class="fr-alert fr-alert--error">
+    <h3 class="fr-alert__title">Impossible de lire la structure du document</h3>
+    <p>${esc(e.message || e)}</p>
+    <p>Dans le panneau de droite du widget, réglez <b>Accès</b> sur <b>Accès complet au document</b>.</p></div></div>`;
 }
 
 /* ======================================================================
@@ -731,12 +867,13 @@ function showError(e) {
   $('showTech').checked = !!prefs.showTech;
   $('showSummary').checked = !!prefs.showSummary;
   $('compact').checked = !!prefs.compact;
-  document.body.classList.toggle('compact', $('compact').checked);
+  document.body.classList.toggle('dd-compact', $('compact').checked);
 
   if (window.self === window.top || typeof grist === 'undefined') {
-    $('main').innerHTML = `<div class="msg">Ce widget s'utilise dans Grist :<br>
-      ajoutez une vue <b>Widget personnalisé</b>, indiquez l'URL de cette page,<br>
-      puis réglez <b>Accès</b> sur <code>Accès complet au document</code>.</div>`;
+    $('main').innerHTML = `<div class="dd-msg"><div class="fr-alert fr-alert--info">
+      <h3 class="fr-alert__title">Ce widget s'utilise dans Grist</h3>
+      <p>Ajoutez une vue <b>Widget personnalisé</b>, indiquez l'URL de cette page ou collez ce code dans le
+      <i>Custom widget builder</i>, puis réglez <b>Accès</b> sur <b>Accès complet au document</b>.</p></div></div>`;
     return;
   }
   grist.ready({ requiredAccess: 'full', allowSelectBy: false });
