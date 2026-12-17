@@ -5,7 +5,7 @@
 | `erp-sap.html` | ERP intégré « façon SAP » (ventes, achats, stocks, comptabilité) |
 | `annuaire-adresses.html` | Annuaire d'adresses géocodées (BAN) |
 | `grist-assistant-claude.html` | Assistant Claude |
-| `dictionnaire-donnees.html` | **Dictionnaire de données** (DSFR) — pour la table choisie (ou toutes) : colonnes, type, exemple, formule oui/non et code de la formule, remplissage ; colonnes redimensionnables (souris ou clavier, largeurs mémorisées) ; export CSV. Accès : *Accès complet au document* |
+| `dictionnaire-donnees.html` | **Dictionnaire de données** (DSFR) — pour la table choisie (ou toutes) : colonnes, type, exemple, formule oui/non et code de la formule, remplissage ; colonnes redimensionnables (souris ou clavier, largeurs mémorisées) ; modification de la structure (renommer, changer le type avec conversion des valeurs, formule, description, ajout et suppression de colonnes) ; recherche des colonnes similaires dans toutes les tables avec renommage groupé et formules qui les utilisent ; export CSV. Accès : *Accès complet au document* |
 | `prise-rdv-calendrier.html` | Prise de rendez-vous (calendrier) |
 | `rdv/index.html` | Formulaire public de prise de rendez-vous |
 | `duo.html` | **Duo** — interprète à deux écouteurs (ex. japonais ⇄ allemand) |

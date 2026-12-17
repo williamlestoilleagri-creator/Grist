@@ -158,6 +158,57 @@
   }
   .dd-toast.is-shown { opacity: 1; }
 
+  /* --- Actions par ligne --- */
+  .dd-rowactions { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .dd-rowactions .fr-btn { margin: 0; }
+
+  /* --- Fenêtres de dialogue --- */
+  .dd-dialog {
+    border: 0; padding: 0; margin: auto;
+    width: min(46rem, 94vw); max-height: 92vh;
+    background: var(--background-default-grey); color: var(--text-default-grey);
+    box-shadow: 0 6px 18px rgba(0, 0, 18, .16);
+  }
+  .dd-dialog--wide { width: min(70rem, 96vw); }
+  .dd-dialog::backdrop { background: rgba(22, 22, 22, .64); }
+  .dd-dialog > form { display: flex; flex-direction: column; max-height: 92vh; margin: 0; }
+  .dd-dialog__head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.5rem .75rem; border-bottom: 1px solid var(--border-default-grey);
+  }
+  .dd-dialog__head h2 { margin: 0; font-size: 1.25rem; line-height: 1.75rem; }
+  .dd-dialog__head .dd-ctx { margin: .125rem 0 0; font-size: .75rem; color: var(--text-mention-grey); }
+  .dd-dialog__body { padding: 1rem 1.5rem; overflow: auto; }
+  .dd-dialog__foot {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    padding: .75rem 1.5rem; border-top: 1px solid var(--border-default-grey);
+    background: var(--background-alt-grey);
+  }
+  .dd-dialog__foot .fr-btn { margin: 0; }
+  .dd-dialog .fr-input-group, .dd-dialog .fr-select-group, .dd-dialog .fr-fieldset { margin-bottom: 1rem; }
+  .dd-dialog .fr-fieldset { margin-left: 0; margin-right: 0; }
+  .dd-dialog textarea.dd-code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .8125rem; line-height: 1.25rem;
+    min-height: 7rem; white-space: pre; tab-size: 2;
+  }
+  .dd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  @media (max-width: 40em) { .dd-grid2 { grid-template-columns: 1fr; } }
+  .dd-danger { color: var(--text-default-error) !important; }
+  .dd-danger.is-armed { background: var(--background-flat-error) !important; color: var(--text-inverted-error) !important; }
+  .dd-hidden { display: none !important; }
+  .dd-dialog .fr-alert { margin-bottom: 1rem; }
+  .dd-section-title { font-size: 1rem; font-weight: 700; margin: 1.25rem 0 .5rem; color: var(--text-title-grey); }
+  .dd-simtable { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+  .dd-simtable th { text-align: left; background: var(--background-contrast-grey); padding: .375rem .5rem; position: sticky; top: 0; z-index: 1; }
+  .dd-simtable td { padding: .375rem .5rem; border-bottom: 1px solid var(--border-default-grey); vertical-align: top; }
+  .dd-simtable tr.is-self td { background: var(--background-alt-blue-france); }
+  .dd-simtable .fr-checkbox-group { margin: 0; }
+  .dd-simwrap { max-height: 42vh; overflow: auto; border: 1px solid var(--border-default-grey); }
+  .dd-uses { list-style: none; padding: 0; margin: 0; font-size: .8125rem; }
+  .dd-uses li { padding: .375rem 0; border-bottom: 1px solid var(--border-default-grey); }
+  .dd-uses code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; background: var(--background-alt-grey); padding: .25rem .5rem; margin-top: .25rem; }
+  .dd-uses mark { background: var(--background-contrast-yellow-tournesol); color: inherit; }
+
   @media (max-width: 48em) {
     .dd-brand .fr-logo, .dd-brand .dd-sep { display: none; }
     .dd-actions { margin-left: 0; }
@@ -208,6 +259,8 @@
     </div>
   </div>
   <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-btns-group--icon-left dd-actions">
+    <li><button class="fr-btn fr-btn--secondary fr-icon-add-line" id="addCol" title="Ajouter une colonne à la table affichée">Ajouter une colonne</button></li>
+    <li><button class="fr-btn fr-btn--secondary fr-icon-search-line" id="searchAll" title="Rechercher une colonne par son nom dans toutes les tables">Rechercher partout</button></li>
     <li><button class="fr-btn fr-btn--tertiary fr-icon-refresh-line" id="refresh" title="Relire la structure et les données">Actualiser</button></li>
     <li><button class="fr-btn fr-btn--tertiary fr-icon-arrow-left-right-line" id="resetWidths" title="Revenir aux largeurs de colonnes par défaut">Largeurs par défaut</button></li>
     <li><button class="fr-btn fr-btn--secondary fr-icon-clipboard-line" id="copyTsv" title="Copier le tableau pour le coller dans un tableur">Copier</button></li>
@@ -217,6 +270,36 @@
 
 <div class="dd-stats" id="stats" aria-live="polite"></div>
 <main id="main"><div class="dd-msg"><p>Chargement…</p></div></main>
+<dialog id="editDlg" class="dd-dialog" aria-labelledby="editTitle">
+  <form id="editForm" novalidate>
+    <div class="dd-dialog__head">
+      <div><h2 id="editTitle">Modifier la colonne</h2><p class="dd-ctx" id="editCtx"></p></div>
+      <button type="button" class="fr-btn fr-btn--close fr-btn--tertiary-no-outline" data-close title="Fermer la fenêtre">Fermer</button>
+    </div>
+    <div class="dd-dialog__body" id="editBody"></div>
+    <div class="dd-dialog__foot">
+      <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-btn--icon-left fr-icon-delete-line dd-danger" id="editDelete">Supprimer la colonne</button>
+      <span style="flex:1"></span>
+      <button type="button" class="fr-btn fr-btn--secondary fr-btn--sm" data-close>Annuler</button>
+      <button type="submit" class="fr-btn fr-btn--sm fr-btn--icon-left fr-icon-check-line" id="editSave">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="simDlg" class="dd-dialog dd-dialog--wide" aria-labelledby="simTitle">
+  <form id="simForm" novalidate>
+    <div class="dd-dialog__head">
+      <div><h2 id="simTitle">Colonnes similaires dans toutes les tables</h2><p class="dd-ctx" id="simCtx"></p></div>
+      <button type="button" class="fr-btn fr-btn--close fr-btn--tertiary-no-outline" data-close title="Fermer la fenêtre">Fermer</button>
+    </div>
+    <div class="dd-dialog__body" id="simBody"></div>
+    <div class="dd-dialog__foot">
+      <span style="flex:1"></span>
+      <button type="button" class="fr-btn fr-btn--secondary fr-btn--sm" data-close>Fermer</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="fr-alert fr-alert--success fr-alert--sm dd-toast" id="toast" role="status"><p id="toastText"></p></div>
 
 <script>
@@ -435,6 +518,7 @@ async function loadMeta() {
       parentPos: C.parentPos ? C.parentPos[i] : i,
       recalcWhen: C.recalcWhen ? C.recalcWhen[i] : 0,
       recalcDeps: C.recalcDeps ? C.recalcDeps[i] : null,
+      untie: C.untieColIdFromLabel ? !!C.untieColIdFromLabel[i] : false,
     };
     state.colById[rowId] = col;
     if (state.colsByTable[col.parentId]) state.colsByTable[col.parentId].push(col);
@@ -487,6 +571,8 @@ async function buildRowsForTable(t) {
     const kind = formulaKind(c);
     const opts = c.widgetOptions || {};
     rows.push({
+      colRowId: c.rowId,
+      tableRowId: t.rowId,
       table: t.tableId,
       isSummary: t.isSummary,
       pos: rows.length + 1,
@@ -581,12 +667,13 @@ function visibleRows() {
 
 const COLUMNS = [
   { key: 'pos',        label: 'N°',             width: 56 },
-  { key: 'label',      label: 'Colonne',        width: 230 },
-  { key: 'type',       label: 'Type de donnée', width: 210 },
-  { key: 'example',    label: 'Exemple',        width: 230 },
-  { key: 'hasFormula', label: 'Formule ?',      width: 120 },
-  { key: 'formula',    label: 'Formule',        width: 400 },
-  { key: 'fill',       label: 'Remplissage',    width: 140 },
+  { key: 'label',      label: 'Colonne',        width: 210 },
+  { key: 'type',       label: 'Type de donnée', width: 190 },
+  { key: 'example',    label: 'Exemple',        width: 210 },
+  { key: 'hasFormula', label: 'Formule ?',      width: 110 },
+  { key: 'formula',    label: 'Formule',        width: 380 },
+  { key: 'fill',       label: 'Remplissage',    width: 120 },
+  { key: 'actions',    label: 'Actions',        width: 120, noSort: true },
 ];
 const MIN_COL_WIDTH = 48;
 const WIDTH_KEY = 'grist-dico-donnees-largeurs:' + location.pathname;
@@ -628,7 +715,8 @@ function render() {
     const aria = sorted ? (state.sort.dir > 0 ? 'ascending' : 'descending') : 'none';
     const arrow = sorted ? `<span class="dd-arrow" aria-hidden="true">${state.sort.dir > 0 ? '▲' : '▼'}</span>` : '';
     return `<th scope="col" aria-sort="${aria}" data-key="${c.key}">` +
-      `<button type="button" class="dd-sort" data-key="${c.key}" title="Trier par « ${c.label} »">${c.label}${arrow}</button>` +
+      (c.noSort ? `<span>${c.label}</span>` :
+      `<button type="button" class="dd-sort" data-key="${c.key}" title="Trier par « ${c.label} »">${c.label}${arrow}</button>`) +
       `<span class="dd-resizer" data-key="${c.key}" role="separator" aria-orientation="vertical" tabindex="0" ` +
       `aria-label="Largeur de la colonne ${c.label} : flèches gauche et droite pour ajuster, Entrée pour revenir à la largeur par défaut" ` +
       `aria-valuemin="${MIN_COL_WIDTH}" aria-valuenow="${widthOf(c.key)}" title="Glisser pour élargir ou rétrécir — double-clic : largeur par défaut"></span></th>`;
@@ -704,6 +792,10 @@ function rowHtml(r, i) {
     <td>${chip}</td>
     <td>${formula}</td>
     <td class="dd-fill">${fill}</td>
+    <td><div class="dd-rowactions">${r.technical ? '' :
+      `<button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-edit-line dd-act-edit" data-i="${i}" title="Modifier la colonne « ${esc(r.label)} » (nom, type, formule…)">Modifier</button>`}
+      <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-search-line dd-act-sim" data-i="${i}" title="Colonnes similaires à « ${esc(r.label)} » dans toutes les tables">Colonnes similaires</button>
+    </div></td>
   </tr>`;
 }
 
@@ -842,6 +934,10 @@ $('main').addEventListener('click', async e => {
     state.sort = state.sort.key === key ? { key, dir: -state.sort.dir } : { key, dir: 1 };
     render(); return;
   }
+  const ed = e.target.closest('button.dd-act-edit');
+  if (ed) { const r = $('main')._rows[+ed.dataset.i]; openEdit(state.colById[r.colRowId]); return; }
+  const sm = e.target.closest('button.dd-act-sim');
+  if (sm) { const r = $('main')._rows[+sm.dataset.i]; openSimilar(state.colById[r.colRowId]); return; }
   const btn = e.target.closest('button.dd-copy');
   if (btn) {
     const r = $('main')._rows[+btn.dataset.i];
@@ -849,6 +945,663 @@ $('main').addEventListener('click', async e => {
     toast(ok ? 'Formule copiée' : 'Copie impossible', ok);
   }
 });
+
+/* ======================================================================
+   Modification de la structure (renommer, changer le type, formules…)
+   ====================================================================== */
+const EDITABLE_TYPES = ['Text', 'Numeric', 'Int', 'Bool', 'Date', 'DateTime', 'Choice', 'ChoiceList',
+  'Ref', 'RefList', 'Attachments', 'Any'];
+const ID_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function deriveColId(label) {
+  let s = String(label || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9_]+/g, '_');
+  if (!s || /^_+$/.test(s)) s = 'A';
+  if (/^[0-9]/.test(s)) s = 'c' + s;
+  return s;
+}
+function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function tableOfCol(col) { return state.tableById[col.parentId]; }
+function userCols(tableRowId) {
+  const t = state.tableById[tableRowId];
+  return (state.colsByTable[tableRowId] || []).filter(c => t && !isTechnical(c, t));
+}
+
+async function applyActions(actions) {
+  if (!actions.length) return null;
+  const res = await grist.docApi.applyUserActions(actions);
+  return res && res.retValues;
+}
+async function refreshAll(keepTable) {
+  state.dataCache = {};
+  const scroll = $('main').scrollTop;
+  await loadMeta();
+  fillTableSelect(keepTable);
+  await loadSelection();
+  $('main').scrollTop = scroll;
+}
+function dlgError(where, err) {
+  where.innerHTML = `<div class="fr-alert fr-alert--error fr-alert--sm"><p><b>Grist a refusé la modification.</b> ${esc(err && (err.message || err) || '')}</p></div>`;
+  where.scrollIntoView({ block: 'nearest' });
+}
+function closeDialog(dlg) { if (dlg.open) dlg.close(); }
+document.querySelectorAll('dialog').forEach(dlg => {
+  dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDialog(dlg); });
+});
+
+/* ---------- Conversion des valeurs lors d'un changement de type ---------- */
+function parseNumberFr(s) {
+  const t = String(s).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+  return /^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(t) ? Number(t) : null;
+}
+function zonedToEpoch(y, mo, d, h, mi, tz) {
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  if (!tz) return guess / 1000;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(guess));
+    const g = k => +parts.find(p => p.type === k).value;
+    const asUtc = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'));
+    return (guess - (asUtc - guess)) / 1000;
+  } catch (e) { return guess / 1000; }
+}
+function parseDateFr(s, withTime, tz) {
+  const t = String(s).trim();
+  let m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:[ T]+(\d{1,2})[:h](\d{2}))?/);
+  let y, mo, d, h = 0, mi = 0;
+  if (m) { d = +m[1]; mo = +m[2]; y = +m[3]; if (y < 100) y += 2000; h = +(m[4] || 0); mi = +(m[5] || 0); }
+  else if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?/))) {
+    y = +m[1]; mo = +m[2]; d = +m[3]; h = +(m[4] || 0); mi = +(m[5] || 0);
+  } else return null;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return withTime ? zonedToEpoch(y, mo, d, h, mi, tz) : Date.UTC(y, mo - 1, d) / 1000;
+}
+function parseBoolFr(s) {
+  const t = String(s).trim().toLowerCase();
+  if (['oui', 'vrai', 'true', '1', 'x', 'o', 'yes', 'y'].includes(t)) return true;
+  if (['non', 'faux', 'false', '0', 'n', 'no', ''].includes(t)) return false;
+  return null;
+}
+const normKey = v => String(v ?? '').trim().toLowerCase();
+
+// Calcule les nouvelles valeurs d'une colonne de données ; null = laisser Grist convertir
+async function convertValues(col, newBase, newArg, refVisColRowId, tz) {
+  const [oldBase, oldArg] = splitType(col.type);
+  const data = await getData(tableOfCol(col).tableId);
+  const ids = data.id || [], vals = data[col.colId] || [];
+
+  // Valeurs d'origine sous forme de texte (références → valeur affichée)
+  let texts;
+  if ((oldBase === 'Ref' || oldBase === 'RefList') && col.visibleCol) {
+    const all = [...new Set(vals.flatMap(v => typeof v === 'number' ? [v] : (Array.isArray(v) && v[0] === 'L' ? v.slice(1) : [])))];
+    const names = await refDisplay(oldArg, all, col.visibleCol);
+    const map = new Map(all.map((id, i) => [id, names[i]]));
+    texts = vals.map(v => typeof v === 'number' ? (v ? map.get(v) : '') :
+      (Array.isArray(v) && v[0] === 'L') ? v.slice(1).map(x => map.get(x)).join(', ') : plainValue(v, col.type));
+  } else if (oldBase === 'Ref' || oldBase === 'RefList') {
+    texts = vals.map(v => plainValue(v, col.type));
+  } else {
+    texts = vals.map(v => (v === null || v === undefined) ? '' :
+      (Array.isArray(v) && v[0] === 'L') ? v.slice(1).join(', ') :
+      (typeof v === 'string' ? v : plainValue(v, col.type)));
+  }
+
+  const out = []; let unmatched = 0;
+  const push = (i, v, ok) => { if (!ok) unmatched++; out.push([ids[i], v]); };
+
+  if (newBase === 'Ref' || newBase === 'RefList') {
+    if (oldBase === 'Ref' || oldBase === 'RefList') { if (oldArg === newArg) return null; }
+    const target = state.tables.find(t => t.tableId === newArg);
+    const vis = state.colById[refVisColRowId];
+    if (!target || !vis) return null;
+    const tdata = await getData(newArg);
+    const index = new Map();
+    (tdata.id || []).forEach((id, j) => {
+      const k = normKey(plainValue(tdata[vis.colId][j], vis.type));
+      if (k && !index.has(k)) index.set(k, id);
+    });
+    texts.forEach((s, i) => {
+      if (!s) return push(i, newBase === 'Ref' ? 0 : null, true);
+      if (newBase === 'Ref') { const id = index.get(normKey(s)); return push(i, id || s, !!id); }
+      const parts = s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+      const found = parts.map(x => index.get(normKey(x)));
+      return found.every(Boolean) ? push(i, ['L', ...found], true) : push(i, s, false);
+    });
+    return { values: out, unmatched };
+  }
+
+  const fromRef = oldBase === 'Ref' || oldBase === 'RefList';
+  const fromText = ['Text', 'Choice', 'Any'].includes(oldBase) || fromRef;
+  if (!fromText) return null;
+
+  switch (newBase) {
+    case 'Text': case 'Choice':
+      if (!fromRef) return null;
+      texts.forEach((s, i) => push(i, s, true));
+      break;
+    case 'ChoiceList':
+      texts.forEach((s, i) => {
+        const parts = String(s).split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+        push(i, parts.length ? ['L', ...parts] : null, true);
+      });
+      break;
+    case 'Numeric': case 'Int':
+      texts.forEach((s, i) => {
+        if (s === '') return push(i, null, true);
+        const n = parseNumberFr(s);
+        push(i, n === null ? s : (newBase === 'Int' ? Math.round(n) : n), n !== null);
+      });
+      break;
+    case 'Date': case 'DateTime':
+      texts.forEach((s, i) => {
+        if (s === '') return push(i, null, true);
+        const d = parseDateFr(s, newBase === 'DateTime', tz);
+        push(i, d === null ? s : d, d !== null);
+      });
+      break;
+    case 'Bool':
+      texts.forEach((s, i) => { const b = parseBoolFr(s); push(i, b === null ? s : b, b !== null); });
+      break;
+    default:
+      return null;
+  }
+  return { values: out, unmatched };
+}
+
+/* ---------- Fenêtre « Modifier / Ajouter une colonne » ---------- */
+let editCtx = null;
+
+function typeOptionsHtml(base) {
+  return EDITABLE_TYPES.map(t => `<option value="${t}"${t === base ? ' selected' : ''}>${esc(TYPE_LABELS[t] || t)}</option>`).join('');
+}
+function refTableOptionsHtml(selected) {
+  return state.tables.filter(t => !t.isSummary)
+    .map(t => `<option value="${esc(t.tableId)}"${t.tableId === selected ? ' selected' : ''}>${esc(t.tableId)}</option>`).join('');
+}
+function refVisOptionsHtml(tableId, selectedRowId) {
+  const t = state.tables.find(x => x.tableId === tableId);
+  const cols = t ? userCols(t.rowId) : [];
+  return `<option value="0"${!selectedRowId ? ' selected' : ''}>Identifiant de ligne (Row ID)</option>` +
+    cols.map(c => `<option value="${c.rowId}"${c.rowId === selectedRowId ? ' selected' : ''}>${esc(c.label || c.colId)} (${esc(c.colId)})</option>`).join('');
+}
+
+function openEdit(col, tableIdForNew) {
+  const isNew = !col;
+  const table = isNew ? state.tables.find(t => t.tableId === tableIdForNew) : tableOfCol(col);
+  const c = col || { colId: '', label: '', type: 'Text', isFormula: false, formula: '', description: '',
+    widgetOptions: {}, visibleCol: 0, untie: false, rowId: 0 };
+  const [base, arg] = splitType(c.type);
+  editCtx = { col, isNew, table };
+
+  $('editTitle').textContent = isNew ? 'Ajouter une colonne' : 'Modifier la colonne';
+  $('editCtx').textContent = isNew ? `Table ${table.tableId}` : `Table ${table.tableId} · colonne ${c.colId}`;
+  $('editDelete').classList.toggle('dd-hidden', isNew);
+  $('editDelete').classList.remove('is-armed');
+  $('editDelete').textContent = 'Supprimer la colonne';
+
+  const firstRefTable = arg || (state.tables.find(t => !t.isSummary) || {}).tableId || '';
+  const choices = Array.isArray(c.widgetOptions.choices) ? c.widgetOptions.choices : [];
+  const nature = c.isFormula ? 'formula' : 'data';
+
+  $('editBody').innerHTML = `
+    <div id="f_err"></div>
+    ${table.isSummary ? `<div class="fr-alert fr-alert--warning fr-alert--sm"><p>Table de résumé : Grist n'autorise pas toutes les modifications (les colonnes de regroupement ne peuvent pas changer de type).</p></div>` : ''}
+    <div class="dd-grid2">
+      <div class="fr-input-group">
+        <label class="fr-label" for="f_label">Libellé <span class="fr-hint-text">Nom affiché dans Grist</span></label>
+        <input class="fr-input" id="f_label" value="${esc(c.label)}" required>
+      </div>
+      <div class="fr-input-group" id="g_colId">
+        <label class="fr-label" for="f_colId">Identifiant <span class="fr-hint-text">Utilisé dans les formules ($Identifiant)</span></label>
+        <input class="fr-input" id="f_colId" value="${esc(c.colId)}" spellcheck="false" autocomplete="off">
+        <p class="fr-error-text dd-hidden" id="f_colIdErr"></p>
+      </div>
+    </div>
+    <div class="fr-checkbox-group fr-checkbox-group--sm" style="margin:-.5rem 0 1rem">
+      <input type="checkbox" id="f_link" ${c.untie ? '' : 'checked'}>
+      <label class="fr-label" for="f_link">Identifiant lié au libellé
+        <span class="fr-hint-text">Grist recalcule l'identifiant à partir du libellé. Les formules qui utilisent la colonne sont mises à jour automatiquement.</span></label>
+    </div>
+    <div class="fr-input-group">
+      <label class="fr-label" for="f_desc">Description <span class="fr-hint-text">Facultative, affichée en infobulle dans Grist</span></label>
+      <textarea class="fr-input" id="f_desc" rows="2">${esc(c.description)}</textarea>
+    </div>
+
+    <fieldset class="fr-fieldset" aria-labelledby="f_nat_legend">
+      <legend class="fr-fieldset__legend--regular fr-fieldset__legend" id="f_nat_legend">Nature de la colonne</legend>
+      <div class="fr-fieldset__element fr-fieldset__element--inline">
+        <div class="fr-radio-group fr-radio-group--sm">
+          <input type="radio" id="f_nat_data" name="f_nat" value="data" ${nature === 'data' ? 'checked' : ''}>
+          <label class="fr-label" for="f_nat_data">Colonne de données (saisie)</label>
+        </div>
+      </div>
+      <div class="fr-fieldset__element fr-fieldset__element--inline">
+        <div class="fr-radio-group fr-radio-group--sm">
+          <input type="radio" id="f_nat_formula" name="f_nat" value="formula" ${nature === 'formula' ? 'checked' : ''}>
+          <label class="fr-label" for="f_nat_formula">Colonne formule (calculée)</label>
+        </div>
+      </div>
+    </fieldset>
+    <div class="fr-input-group">
+      <label class="fr-label" for="f_formula" id="f_formulaLabel">Formule</label>
+      <textarea class="fr-input dd-code" id="f_formula" spellcheck="false">${esc(c.formula)}</textarea>
+    </div>
+
+    <div class="dd-grid2">
+      <div class="fr-select-group">
+        <label class="fr-label" for="f_type">Type de donnée</label>
+        <select class="fr-select" id="f_type">${typeOptionsHtml(EDITABLE_TYPES.includes(base) ? base : 'Any')}</select>
+      </div>
+      <div class="fr-input-group" id="g_tz">
+        <label class="fr-label" for="f_tz">Fuseau horaire</label>
+        <input class="fr-input" id="f_tz" value="${esc(base === 'DateTime' && arg ? arg : 'Europe/Paris')}">
+      </div>
+      <div class="fr-select-group" id="g_refTable">
+        <label class="fr-label" for="f_refTable">Table référencée</label>
+        <select class="fr-select" id="f_refTable">${refTableOptionsHtml(firstRefTable)}</select>
+      </div>
+      <div class="fr-select-group" id="g_refVis">
+        <label class="fr-label" for="f_refVis">Colonne à afficher</label>
+        <select class="fr-select" id="f_refVis">${refVisOptionsHtml(firstRefTable, c.visibleCol)}</select>
+      </div>
+    </div>
+    <div class="fr-input-group" id="g_choices">
+      <label class="fr-label" for="f_choices">Choix possibles <span class="fr-hint-text">Un choix par ligne</span></label>
+      <textarea class="fr-input" id="f_choices" rows="4">${esc(choices.join('\n'))}</textarea>
+      <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-btn--icon-left fr-icon-download-line fr-mt-1w" id="f_choicesFill">Reprendre les valeurs existantes de la colonne</button>
+    </div>
+    <div class="fr-checkbox-group fr-checkbox-group--sm dd-hidden" id="g_convert" style="margin-bottom:1rem">
+      <input type="checkbox" id="f_convert" checked>
+      <label class="fr-label" for="f_convert">Convertir les valeurs existantes
+        <span class="fr-hint-text" id="f_convertHint"></span></label>
+    </div>
+    <div id="f_warn"></div>`;
+
+  const sync = () => syncEditForm();
+  ['f_label', 'f_colId', 'f_formula'].forEach(id => $(id).addEventListener('input', sync));
+  ['f_link', 'f_type', 'f_nat_data', 'f_nat_formula', 'f_refVis'].forEach(id => $(id).addEventListener('change', sync));
+  $('f_refTable').addEventListener('change', () => {
+    $('f_refVis').innerHTML = refVisOptionsHtml($('f_refTable').value, 0);
+    const first = userCols((state.tables.find(t => t.tableId === $('f_refTable').value) || {}).rowId)[0];
+    if (first) $('f_refVis').value = String(first.rowId);
+    sync();
+  });
+  $('f_choicesFill').addEventListener('click', async () => {
+    if (isNew) return;
+    const data = await getData(table.tableId);
+    const set = new Set($('f_choices').value.split('\n').map(x => x.trim()).filter(Boolean));
+    for (const v of data[c.colId] || []) {
+      if (Array.isArray(v) && v[0] === 'L') v.slice(1).forEach(x => x !== '' && set.add(String(x)));
+      else if (!isEmpty(v) && !isErr(v)) set.add(plainValue(v, c.type));
+      if (set.size >= 300) break;
+    }
+    $('f_choices').value = [...set].sort((a, b) => a.localeCompare(b, 'fr')).join('\n');
+  });
+  $('f_choicesFill').classList.toggle('dd-hidden', isNew);
+  syncEditForm();
+  $('editDlg').showModal();
+  $('f_label').focus();
+}
+
+function editState() {
+  const isFormula = $('f_nat_formula').checked;
+  const base = $('f_type').value;
+  let type = base;
+  if (base === 'Ref' || base === 'RefList') type = base + ':' + $('f_refTable').value;
+  if (base === 'DateTime') type = 'DateTime:' + ($('f_tz').value.trim() || 'Europe/Paris');
+  const link = $('f_link').checked;
+  const label = $('f_label').value.trim();
+  const colId = link ? deriveColId(label) : $('f_colId').value.trim();
+  return { isFormula, base, type, link, label, colId,
+    description: $('f_desc').value, formula: $('f_formula').value,
+    choices: $('f_choices').value.split('\n').map(x => x.trim()).filter(Boolean),
+    refVis: +$('f_refVis').value || 0, tz: $('f_tz').value.trim() || 'Europe/Paris',
+    convert: $('f_convert').checked };
+}
+
+function syncEditForm() {
+  const { col, isNew, table } = editCtx;
+  const st = editState();
+  // Identifiant
+  $('f_colId').disabled = st.link;
+  if (st.link) $('f_colId').value = st.colId;
+  let idErr = '';
+  if (!st.link) {
+    if (!ID_RE.test(st.colId)) idErr = 'Lettres sans accent, chiffres et _ uniquement, sans commencer par un chiffre.';
+    else if (st.colId.startsWith('gristHelper_')) idErr = 'Préfixe réservé à Grist.';
+    else if ((state.colsByTable[table.rowId] || []).some(c => c.colId === st.colId && (!col || c.rowId !== col.rowId)))
+      idErr = 'Cet identifiant existe déjà dans la table (Grist ajoutera un numéro).';
+  }
+  $('f_colIdErr').textContent = idErr;
+  $('f_colIdErr').classList.toggle('dd-hidden', !idErr);
+  $('g_colId').classList.toggle('fr-input-group--error', !!idErr && !idErr.includes('Grist ajoutera'));
+
+  // Formule
+  $('f_formulaLabel').innerHTML = st.isFormula ? 'Formule <span class="fr-hint-text">Code Python évalué pour chaque ligne</span>'
+    : "Formule d'initialisation <span class=\"fr-hint-text\">Facultative : valeur par défaut calculée à la création d'une ligne</span>";
+
+  // Champs selon le type
+  $('g_tz').classList.toggle('dd-hidden', st.base !== 'DateTime');
+  $('g_refTable').classList.toggle('dd-hidden', !(st.base === 'Ref' || st.base === 'RefList'));
+  $('g_refVis').classList.toggle('dd-hidden', !(st.base === 'Ref' || st.base === 'RefList'));
+  $('g_choices').classList.toggle('dd-hidden', !(st.base === 'Choice' || st.base === 'ChoiceList'));
+
+  // Conversion des données existantes
+  const typeChanged = !isNew && col && st.type !== col.type;
+  const canConvert = typeChanged && !col.isFormula && !st.isFormula && table && !table.isSummary;
+  $('g_convert').classList.toggle('dd-hidden', !canConvert);
+  if (canConvert) {
+    const hints = {
+      Ref: 'Chaque valeur est recherchée dans la « colonne à afficher » de la table référencée.',
+      RefList: 'Valeurs séparées par des virgules, recherchées dans la « colonne à afficher ».',
+      Date: 'Formats reconnus : 31/12/2026, 31-12-26, 2026-12-31.',
+      DateTime: 'Formats reconnus : 31/12/2026 14:30, 2026-12-31 14:30.',
+      Numeric: 'Nombres au format français acceptés (1 234,5).', Int: 'Les décimales sont arrondies.',
+      Bool: 'oui / non, vrai / faux, 1 / 0, x.', ChoiceList: 'Valeurs séparées par des virgules.',
+    };
+    $('f_convertHint').textContent = (hints[st.base] || 'Valeurs reprises telles quelles quand c\u2019est possible.') +
+      ' Une valeur non reconnue est conservée et signalée en rouge dans Grist.';
+  }
+
+  // Avertissements
+  const warns = [];
+  if (typeChanged) warns.push(col.isFormula ? 'Le type de résultat de la formule va changer.'
+    : 'Changer le type modifie les données stockées. En cas d\u2019erreur, annulez dans Grist avec Ctrl+Z.');
+  if (!isNew && col && col.isFormula && !st.isFormula) warns.push('La colonne deviendra une colonne de données : les valeurs actuelles seront figées et la formule deviendra une formule d\u2019initialisation.');
+  if (!isNew && col && !col.isFormula && st.isFormula) warns.push('Les valeurs saisies seront remplacées par le résultat de la formule.');
+  if (!isNew && col && st.colId !== col.colId) warns.push(`L'identifiant passe de « ${col.colId} » à « ${st.colId} » : Grist met à jour les formules qui l'utilisent.`);
+  $('f_warn').innerHTML = warns.length ? `<div class="fr-alert fr-alert--warning fr-alert--sm">${warns.map(w => `<p>${esc(w)}</p>`).join('')}</div>` : '';
+}
+
+$('editForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { col, isNew, table } = editCtx;
+  const st = editState();
+  if (!st.label) { $('f_label').focus(); return; }
+  if (!st.link && !ID_RE.test(st.colId)) { $('f_colId').focus(); return; }
+  const btn = $('editSave'); btn.disabled = true;
+  try {
+    const opts = { ...((col && col.widgetOptions) || {}) };
+    if (st.base === 'Choice' || st.base === 'ChoiceList') opts.choices = st.choices;
+    const optsJson = JSON.stringify(opts);
+    const isRef = st.base === 'Ref' || st.base === 'RefList';
+
+    if (isNew) {
+      const props = { label: st.label, type: st.type, isFormula: st.isFormula,
+        formula: st.formula, description: st.description, untieColIdFromLabel: !st.link };
+      if (st.base === 'Choice' || st.base === 'ChoiceList') props.widgetOptions = optsJson;
+      const ret = await applyActions([['AddColumn', table.tableId, st.colId, props]]);
+      const added = ret && ret[0];
+      if (isRef && st.refVis && added && added.colRef) {
+        const vis = state.colById[st.refVis];
+        await applyActions([
+          ['UpdateRecord', '_grist_Tables_column', added.colRef, { visibleCol: st.refVis }],
+          ['SetDisplayFormula', table.tableId, null, added.colRef, `$${added.colId}.${vis.colId}`],
+        ]);
+      }
+      closeDialog($('editDlg'));
+      await refreshAll(table.tableId);
+      toast(`Colonne « ${st.label} » ajoutée`);
+      return;
+    }
+
+    // 1) Type, nature, formule, options, conversion — avec l'identifiant actuel
+    const acts = [];
+    const cur = col.colId;
+    const mods = {};
+    const [oldBase] = splitType(col.type);
+    if (st.type !== col.type) mods.type = st.type;
+    if (st.isFormula !== col.isFormula) mods.isFormula = st.isFormula;
+    if (st.formula !== col.formula) mods.formula = st.formula;
+    if (optsJson !== JSON.stringify(col.widgetOptions || {})) mods.widgetOptions = optsJson;
+    if (Object.keys(mods).length) acts.push(['ModifyColumn', table.tableId, cur, mods]);
+
+    let conv = null;
+    if (mods.type && !col.isFormula && !st.isFormula && st.convert && !table.isSummary) {
+      const [, newArg] = splitType(st.type);
+      conv = await convertValues(col, st.base, newArg, st.refVis, st.tz);
+      if (conv && conv.values.length) {
+        acts.push(['BulkUpdateRecord', table.tableId, conv.values.map(x => x[0]), { [cur]: conv.values.map(x => x[1]) }]);
+      }
+    }
+    // Colonne affichée pour les références
+    if (isRef && (st.refVis !== (col.visibleCol || 0) || mods.type)) {
+      const vis = state.colById[st.refVis];
+      acts.push(['UpdateRecord', '_grist_Tables_column', col.rowId, { visibleCol: st.refVis }]);
+      acts.push(['SetDisplayFormula', table.tableId, null, col.rowId, vis ? `$${cur}.${vis.colId}` : '']);
+    } else if (!isRef && (oldBase === 'Ref' || oldBase === 'RefList') && col.visibleCol) {
+      acts.push(['UpdateRecord', '_grist_Tables_column', col.rowId, { visibleCol: 0 }]);
+      acts.push(['SetDisplayFormula', table.tableId, null, col.rowId, '']);
+    }
+
+    // 2) Nom : identifiant, libellé, description
+    if (!st.link && st.colId !== cur) acts.push(['RenameColumn', table.tableId, cur, st.colId]);
+    const nameMods = {};
+    const target = !st.link ? st.colId : cur;
+    if (st.label !== (col.label || '')) nameMods.label = st.label;
+    if (st.link !== !col.untie) nameMods.untieColIdFromLabel = !st.link;
+    if (st.link && st.label === (col.label || '') && col.untie) nameMods.label = st.label; // force la resynchronisation
+    if (st.description !== (col.description || '')) nameMods.description = st.description;
+    if (Object.keys(nameMods).length) acts.push(['ModifyColumn', table.tableId, target, nameMods]);
+
+    if (!acts.length) { closeDialog($('editDlg')); toast('Aucune modification'); return; }
+    await applyActions(acts);
+    closeDialog($('editDlg'));
+    await refreshAll(table.tableId);
+    toast(conv && conv.unmatched
+      ? `Colonne modifiée — ${conv.unmatched} valeur(s) non reconnue(s), signalée(s) en rouge dans Grist`
+      : 'Colonne modifiée', !(conv && conv.unmatched));
+  } catch (err) {
+    dlgError($('f_err'), err);
+  } finally { btn.disabled = false; }
+});
+
+$('editDelete').addEventListener('click', async () => {
+  const b = $('editDelete');
+  const { col, table } = editCtx;
+  if (!b.classList.contains('is-armed')) {
+    b.classList.add('is-armed');
+    b.textContent = `Confirmer la suppression de « ${col.label || col.colId} »`;
+    return;
+  }
+  try {
+    await applyActions([['RemoveColumn', table.tableId, col.colId]]);
+    closeDialog($('editDlg'));
+    await refreshAll(table.tableId);
+    toast(`Colonne « ${col.label || col.colId} » supprimée (annulable avec Ctrl+Z dans Grist)`);
+  } catch (err) { dlgError($('f_err'), err); }
+});
+
+$('addCol').addEventListener('click', () => {
+  const sel = $('table').value;
+  if (sel === ALL) { toast('Choisissez d\u2019abord une table dans la liste', false); return; }
+  openEdit(null, sel);
+});
+
+/* ---------- Colonnes similaires & utilisations dans les formules ---------- */
+const normName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m || !n) return m || n;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function similarity(a, b) {
+  a = normName(a); b = normName(b);
+  if (!a || !b) return { score: 0 };
+  if (a === b) return { score: 100, how: 'Identique' };
+  if ((a.length >= 3 && b.includes(a)) || (b.length >= 3 && a.includes(b))) return { score: 85, how: 'Contient' };
+  const r = 1 - levenshtein(a, b) / Math.max(a.length, b.length);
+  return r >= 0.75 ? { score: Math.min(84, Math.round(r * 100)), how: 'Proche' } : { score: 0 };
+}
+
+let simCtx = null;
+function openSimilar(col) {
+  simCtx = { col };
+  const term = col ? col.colId : '';
+  $('simCtx').textContent = col ? `À partir de ${tableOfCol(col).tableId} · ${col.colId}` : 'Recherche libre';
+  $('simBody').innerHTML = `
+    <div id="s_err"></div>
+    <div class="dd-grid2">
+      <div class="fr-input-group">
+        <label class="fr-label" for="s_term">Nom de colonne recherché <span class="fr-hint-text">Libellé ou identifiant ; accents, majuscules et _ ignorés</span></label>
+        <input class="fr-input" id="s_term" value="${esc(term)}" placeholder="ex. Pacage, Code_dpt, Telephone…">
+      </div>
+      <div style="padding-top:1.75rem">
+        <div class="fr-checkbox-group fr-checkbox-group--sm">
+          <input type="checkbox" id="s_fuzzy" checked>
+          <label class="fr-label" for="s_fuzzy">Inclure les noms approchants <span class="fr-hint-text">« contient » et fautes de frappe</span></label>
+        </div>
+      </div>
+    </div>
+    <div id="s_results"></div>
+    <h3 class="dd-section-title">Renommer les colonnes cochées</h3>
+    <div class="dd-grid2">
+      <div class="fr-input-group">
+        <label class="fr-label" for="s_label">Nouveau libellé</label>
+        <input class="fr-input" id="s_label" value="${esc(col ? (col.label || col.colId) : '')}">
+      </div>
+      <div class="fr-input-group">
+        <label class="fr-label" for="s_colId">Nouvel identifiant <span class="fr-hint-text">Laisser lié au libellé ou saisir librement</span></label>
+        <input class="fr-input" id="s_colId" spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+    <div class="fr-checkbox-group fr-checkbox-group--sm" style="margin:-.5rem 0 1rem">
+      <input type="checkbox" id="s_link" checked>
+      <label class="fr-label" for="s_link">Identifiant lié au libellé</label>
+    </div>
+    <button type="button" class="fr-btn fr-btn--sm fr-btn--icon-left fr-icon-edit-line" id="s_rename">Renommer la sélection</button>
+    <h3 class="dd-section-title" id="s_usesTitle">Formules qui mentionnent ce nom</h3>
+    <div id="s_uses"></div>`;
+  const syncId = () => {
+    $('s_colId').disabled = $('s_link').checked;
+    if ($('s_link').checked) $('s_colId').value = $('s_label').value.trim() ? deriveColId($('s_label').value) : '';
+  };
+  $('s_label').addEventListener('input', syncId);
+  $('s_link').addEventListener('change', syncId);
+  syncId();
+  let tmr;
+  $('s_term').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(renderSimilar, 200); });
+  $('s_fuzzy').addEventListener('change', renderSimilar);
+  $('s_rename').addEventListener('click', renameSelection);
+  renderSimilar();
+  $('simDlg').showModal();
+  $('s_term').focus();
+}
+
+function renderSimilar() {
+  const term = $('s_term').value.trim();
+  const fuzzy = $('s_fuzzy').checked;
+  const self = simCtx.col;
+  if (!term) { $('s_results').innerHTML = infoMsg('Saisissez un nom de colonne.').replace('dd-msg', ''); $('s_uses').innerHTML = ''; return; }
+  const found = [];
+  for (const t of state.tables) {
+    if (t.isSummary && !$('showSummary').checked) continue;
+    for (const c of userCols(t.rowId)) {
+      const a = similarity(term, c.colId), b = similarity(term, c.label);
+      const best = a.score >= b.score ? a : b;
+      if (!best.score || (!fuzzy && best.score < 100)) continue;
+      found.push({ t, c, ...best });
+    }
+  }
+  found.sort((x, y) => y.score - x.score || x.t.tableId.localeCompare(y.t.tableId) || x.c.colId.localeCompare(y.c.colId));
+  simCtx.found = found;
+  const tables = new Set(found.map(f => f.t.tableId)).size;
+  const badgeCls = { Identique: 'fr-badge--success', Contient: 'fr-badge--info', Proche: 'fr-badge--new' };
+  $('s_results').innerHTML = !found.length ? '<div class="fr-alert fr-alert--info fr-alert--sm"><p>Aucune colonne correspondante.</p></div>' : `
+    <p class="fr-text--sm fr-mb-1w"><b>${found.length}</b> colonne(s) dans <b>${tables}</b> table(s).</p>
+    <div class="dd-simwrap"><table class="dd-simtable">
+      <thead><tr><th style="width:2.5rem"><span class="fr-sr-only">Sélection</span></th><th>Table</th><th>Colonne</th><th>Type</th><th>Formule ?</th><th>Correspondance</th><th><span class="fr-sr-only">Action</span></th></tr></thead>
+      <tbody>${found.map((f, i) => `
+        <tr class="${self && f.c.rowId === self.rowId ? 'is-self' : ''}">
+          <td><div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="s_chk${i}" data-i="${i}" ${f.score === 100 ? 'checked' : ''}><label class="fr-label" for="s_chk${i}"><span class="fr-sr-only">Sélectionner ${esc(f.t.tableId)}.${esc(f.c.colId)}</span></label></div></td>
+          <td>${esc(f.t.tableId)}${f.t.isSummary ? ' <span class="dd-colid">(résumé)</span>' : ''}</td>
+          <td><b>${esc(f.c.label || f.c.colId)}</b><div class="dd-colid">${esc(f.c.colId)}</div>${self && f.c.rowId === self.rowId ? '<div class="dd-colid">(colonne de départ)</div>' : ''}</td>
+          <td>${esc(typeLabel(f.c.type))}</td>
+          <td>${f.c.isFormula && f.c.formula ? '<p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--success">Oui</p>' : (!f.c.isFormula && f.c.formula ? '<p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--info">Init.</p>' : '<p class="fr-badge fr-badge--sm fr-badge--no-icon">Non</p>')}</td>
+          <td><p class="fr-badge fr-badge--sm fr-badge--no-icon ${badgeCls[f.how] || ''}">${f.how}${f.how === 'Proche' ? ' ' + f.score + ' %' : ''}</p></td>
+          <td><button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-edit-line" data-edit="${i}" title="Modifier ${esc(f.t.tableId)}.${esc(f.c.colId)}">Modifier</button></td>
+        </tr>`).join('')}</tbody>
+    </table></div>
+    <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-mt-1w">
+      <li><button type="button" class="fr-btn fr-btn--tertiary" id="s_all">Tout cocher</button></li>
+      <li><button type="button" class="fr-btn fr-btn--tertiary" id="s_none">Tout décocher</button></li>
+    </ul>`;
+  const bAll = $('s_all'), bNone = $('s_none');
+  if (bAll) bAll.onclick = () => $('s_results').querySelectorAll('input[data-i]').forEach(x => { x.checked = true; });
+  if (bNone) bNone.onclick = () => $('s_results').querySelectorAll('input[data-i]').forEach(x => { x.checked = false; });
+  $('s_results').querySelectorAll('button[data-edit]').forEach(b => b.addEventListener('click', () => {
+    const f = simCtx.found[+b.dataset.edit];
+    closeDialog($('simDlg'));
+    openEdit(f.c);
+  }));
+  renderUses(term);
+}
+
+// Formules (toutes tables) qui mentionnent les identifiants trouvés
+function renderUses(term) {
+  const self = simCtx.col;
+  const names = new Set((simCtx.found || []).filter(f => f.score === 100).map(f => f.c.colId));
+  if (self && normName(term) === normName(self.colId)) names.add(self.colId);
+  if (ID_RE.test(term) && ![...names].some(n => n.toLowerCase() === term.toLowerCase())) names.add(term);
+  $('s_usesTitle').textContent = `Formules qui mentionnent ${[...names].map(n => '« ' + n + ' »').join(', ') || 'ce nom'}`;
+  if (!names.size) { $('s_uses').innerHTML = ''; return; }
+  const alt = [...names].map(escRe).join('|');
+  const re = new RegExp(`(\\$(?:${alt})\\b|\\.(?:${alt})\\b|\\b(?:${alt})(?=\\s*=[^=]))`, 'g');
+  const uses = [];
+  for (const t of state.tables) {
+    for (const c of state.colsByTable[t.rowId] || []) {
+      if (!c.formula || c.colId.startsWith('gristHelper_')) continue;
+      re.lastIndex = 0;
+      if (!re.test(c.formula)) continue;
+      const lines = c.formula.split('\n').filter(l => { re.lastIndex = 0; return re.test(l); }).slice(0, 3);
+      uses.push({ t, c, lines });
+    }
+  }
+  $('s_uses').innerHTML = !uses.length ? '<p class="fr-text--sm">Aucune formule ne mentionne ce nom.</p>' :
+    `<p class="fr-text--sm fr-mb-1w">${uses.length} formule(s). Lors d'un renommage, Grist met à jour automatiquement les références de type <code>$Colonne</code> et <code>rec.Colonne</code> dans la même table, ainsi que les accès via une référence.</p>
+     <ul class="dd-uses">${uses.map(u => `<li><b>${esc(u.t.tableId)}</b> · ${esc(u.c.label || u.c.colId)} <span class="dd-colid">${esc(u.c.colId)}${u.c.isFormula ? '' : ' — formule d\u2019initialisation'}</span>
+       <code>${u.lines.map(l => esc(l.trim().slice(0, 200)).replace(new RegExp(`(\\$(?:${alt})\\b|\\.(?:${alt})\\b|\\b(?:${alt})\\b)`, 'g'), '<mark>$1</mark>')).join('\n')}</code></li>`).join('')}</ul>`;
+}
+
+async function renameSelection() {
+  const checked = [...$('s_results').querySelectorAll('input[data-i]:checked')].map(x => simCtx.found[+x.dataset.i]);
+  const label = $('s_label').value.trim();
+  const link = $('s_link').checked;
+  const colId = link ? deriveColId(label) : $('s_colId').value.trim();
+  if (!checked.length) { dlgError($('s_err'), 'Cochez au moins une colonne.'); return; }
+  if (!label) { $('s_label').focus(); return; }
+  if (!ID_RE.test(colId)) { dlgError($('s_err'), 'Identifiant invalide : lettres sans accent, chiffres et _ uniquement.'); return; }
+  const acts = [];
+  for (const f of checked) {
+    if (link) acts.push(['ModifyColumn', f.t.tableId, f.c.colId, { label, untieColIdFromLabel: false }]);
+    else {
+      if (f.c.colId !== colId) acts.push(['RenameColumn', f.t.tableId, f.c.colId, colId]);
+      acts.push(['ModifyColumn', f.t.tableId, colId, { label, untieColIdFromLabel: true }]);
+    }
+  }
+  const btn = $('s_rename'); btn.disabled = true;
+  try {
+    await applyActions(acts);
+    await refreshAll($('table').value);
+    toast(`${checked.length} colonne(s) renommée(s) en « ${label} »`);
+    // Relance la recherche sur le nouveau nom
+    $('s_term').value = colId;
+    simCtx.col = null;
+    $('simCtx').textContent = 'Après renommage';
+    renderSimilar();
+  } catch (err) { dlgError($('s_err'), err); }
+  finally { btn.disabled = false; }
+}
+
+$('searchAll').addEventListener('click', () => openSimilar(null));
+$('simForm').addEventListener('submit', e => e.preventDefault());
 
 function showError(e) {
   $('stats').innerHTML = '';
